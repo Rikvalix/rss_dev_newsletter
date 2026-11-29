@@ -1,23 +1,14 @@
-name: develop
+name: on_pr
 
 on:
-  push:
-    branches: ["develop"]
-
-  pull_request: 
-    branches: ["develop"]
-
-env:
-  CARGO_TERM_COLOR: always
-
+    pull_request:
+        branches: ["main"]
 jobs:
   build:
-
     runs-on: ubuntu-latest
-
     steps:
     - uses: actions/checkout@v4
     - name: Build
-      run: cargo build --verbose
+      run: cargo build --verbose --release
     - name: Run tests
       run: cargo test --verbose
