@@ -1,4 +1,6 @@
-FROM lukemathwalker/cargo-chef:latest-rust-1 AS chef
+# syntax=docker/dockerfile:1
+
+FROM lukemathwalker/cargo-chef:0.1.78-rust-alpine3.24 AS chef
 WORKDIR /app
 
 FROM chef AS planner
@@ -13,14 +15,19 @@ RUN cargo build --release --bin rss_dev_newsletter
 
 FROM debian:trixie-slim AS runner
 
-RUN apt update && apt install curl -y
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && groupadd --gid 1001 appuser \
+    && useradd --uid 1001 --gid 1001 --home-dir /app --shell /usr/sbin/nologin appuser
 
 WORKDIR /app
 
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=builder /app/target/release/rss_dev_newsletter /app/server
-COPY ./config/default.toml config/
+COPY --chown=1001:1001 --from=builder /app/target/release/rss_dev_newsletter /app/server
+COPY --chown=1001:1001 ./config/default.toml config/
 
 EXPOSE 8080
+USER appuser
 
 ENTRYPOINT ["/app/server"]

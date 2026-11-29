@@ -5,7 +5,7 @@ services:
     restart: always
     networks:
       - default
-      - postgres
+      - database_internal
 
     healthcheck:
       test: ["CMD","curl","-f","http://localhost:8080/health"]
@@ -22,6 +22,7 @@ services:
       - /etc/localtime:/etc/localtime:ro
 
 networks:
-  default: {}
-  postgres:
+  default:
+    name: rss_dev_newsletter
+  database_internal:
     external: true
