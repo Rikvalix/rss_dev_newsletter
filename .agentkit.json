@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "source": "github.com/Rikvalix/agentkit",
+  "commit": "c78868d",
+  "items": [
+    {
+      "template": "AGENTS.md",
+      "target": "AGENTS.md",
+      "sha": "1dc7bb400ad40f0a4093434a7d02d2688cf0c90de3bb4db64fcb8a37b7cdd43d"
+    },
+    {
+      "template": "skills/mr-github",
+      "target": ".agents/skills/mr-github",
+      "sha": "48a9143b3200e3fb6fed98d1e281bff1213af5fdedca5143969de27d89758476"
+    },
+    {
+      "template": "skills/issue-writing",
+      "target": ".agents/skills/issue-writing",
+      "sha": "b5849eebe87ec28772dafbe429888c8aa5ddecce80e9dc37c4db78c28fc3bfee"
+    }
+  ]
+}
