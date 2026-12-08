@@ -11,7 +11,7 @@ use std::fmt;
 use std::fmt::Formatter;
 use strum_macros::EnumString;
 
-#[derive(Debug,Clone)]
+#[derive(Debug, Clone)]
 pub struct RepositoryRepoHandler {
     pub ai_classification_repository: AiClassificationRepository,
     pub ai_summary_repository: AiSummaryRepository,
@@ -75,7 +75,6 @@ pub struct NotificationEntity {
     pub active: bool,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
-
 }
 #[derive(Debug, Clone, Copy, EnumString, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
@@ -102,11 +101,10 @@ pub struct SummaryEntity {
     pub content: String,
     pub metadata: Json<SummaryMetadata>,
     pub created_at: chrono::DateTime<chrono::Utc>,
-    pub updated_at: chrono::DateTime<chrono::Utc>
+    pub updated_at: chrono::DateTime<chrono::Utc>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SummaryMetadata {
     pub model: Option<String>,
 }
-

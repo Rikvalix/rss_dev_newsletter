@@ -19,7 +19,7 @@ pub struct NewsletterDto {
     pub date: NaiveDate,
     pub title: String,
     pub content: String,
-    pub metadata: MetadataDto
+    pub metadata: MetadataDto,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

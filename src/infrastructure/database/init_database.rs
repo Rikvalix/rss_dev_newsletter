@@ -1,7 +1,7 @@
 use crate::config::DatabaseProperties;
 use log::info;
-use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
 
 pub async fn init_postgres_database(
     properties: &DatabaseProperties,

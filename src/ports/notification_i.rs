@@ -2,8 +2,6 @@ use chrono::NaiveDate;
 
 /// Notification trait to share status, summary
 pub trait NotificationI {
-
-
     /// Send message
     ///
     /// # Arguments
@@ -13,7 +11,7 @@ pub trait NotificationI {
     /// * `url_website`: String
     ///
     /// returns: impl Future<Output=Result<(), Error>>
-     fn send_summary(
+    fn send_summary(
         &self,
         date: &NaiveDate,
         user: &String,

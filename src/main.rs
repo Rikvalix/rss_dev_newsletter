@@ -20,7 +20,9 @@ async fn main() {
         .install_default()
         .expect("Failed to install rustls crypto provider");
 
-    tracing_subscriber::fmt().with_timer(time::LocalTime::rfc_3339()).init();
+    tracing_subscriber::fmt()
+        .with_timer(time::LocalTime::rfc_3339())
+        .init();
 
     let settings = match GlobalProperties::new() {
         Ok(settings) => settings,
@@ -64,7 +66,5 @@ fn init_application_configuration(
         summary_repository: SummaryRepository::new(&database),
     };
 
-
-
-    ApplicationConfiguration::new(repository_handler,settings)
+    ApplicationConfiguration::new(repository_handler, settings)
 }

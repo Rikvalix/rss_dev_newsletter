@@ -51,7 +51,10 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
             &repository_handler.feed_item_repository,
             &repository_handler.notification_repository,
             &repository_handler.summary_repository,
-            &application_configuration.config.notification.website_newsletter
+            &application_configuration
+                .config
+                .notification
+                .website_newsletter,
         )
         .unwrap_or_else(|err| {
             error!("Fail to init Markdown / Notification processor: {err}");
@@ -75,7 +78,7 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
                         error!("Error during RSS processing: {}", err);
                     }
                     match next_tick {
-                        Ok(Some(_)) => (),//info!("Next time for RSS processor job is {:?}", ts),
+                        Ok(Some(_)) => (), //info!("Next time for RSS processor job is {:?}", ts),
                         _ => warn!("Could not get next tick for RSS processor job"),
                     }
                 })
@@ -147,7 +150,6 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
 
         let _ = scheduler.add(markdown_notification_processor_job).await;
     }
-
 
     scheduler.start().await.unwrap();
 }
