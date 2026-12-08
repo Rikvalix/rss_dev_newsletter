@@ -21,7 +21,7 @@ pub struct FeedItem {
     pub content: String,
 }
 
-#[derive(Debug, Clone, Copy, EnumString, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, EnumString, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum Type {
     Tech,
@@ -46,5 +46,93 @@ impl fmt::Display for Type {
 impl Default for Type {
     fn default() -> Self {
         Type::Tech
+    }
+}
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+
+    #[test]
+    fn default_type_is_tech() {
+        // given
+        let default_type = Type::default();
+
+        // then
+        assert_eq!(default_type, Type::Tech);
+    }
+
+    #[test]
+    fn tech_from_str() {
+        // given
+        let tech = Type::from_str("Tech");
+
+        // then
+        assert!(tech.is_ok());
+        assert_eq!(Type::Tech, tech.unwrap());
+    }
+
+    #[test]
+    fn invalid_from_lowercase_type() {
+        // given
+        let invalid_value = Type::from_str("tech");
+
+        // then
+        assert!(invalid_value.is_err());
+    }
+
+    #[test]
+    fn invalid_from_random_value() {
+        // given
+        let invalid_value = Type::from_str("RANDOM");
+
+        // then
+        assert!(invalid_value.is_err());
+    }
+
+    #[test]
+    fn ai_display() {
+        // given
+        let ai_type = Type::Ai.to_string();
+
+        // then
+        assert_eq!("AI", ai_type);
+    }
+
+    #[test]
+    fn tech_display() {
+        // given
+        let tech_type = Type::Tech.to_string();
+
+        // then
+        assert_eq!("TECH", tech_type);
+    }
+
+    #[test]
+    fn data_display() {
+        // given
+        let data_type = Type::Data.to_string();
+
+        // then
+        assert_eq!("DATA", data_type);
+    }
+
+    #[test]
+    fn dev_ops_display() {
+        // given
+        let dev_ops_type = Type::DevOps.to_string();
+
+        // then
+        assert_eq!("DEVOPS", dev_ops_type);
+    }
+
+    #[test]
+    fn unknown_display() {
+        // given
+        let unknown_display = Type::Unknown.to_string();
+
+        // then
+        assert_eq!("UNKNOWN", unknown_display);
     }
 }

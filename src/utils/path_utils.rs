@@ -10,3 +10,23 @@ pub fn get_current_exec_path() -> Result<PathBuf, std::io::Error> {
         Ok(exec_path)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn current_path_ok() {
+        // given
+        let expected = env::var("CARGO_MANIFEST_DIR").unwrap();
+
+        // when
+        let result = get_current_exec_path().unwrap();
+
+        // then
+        assert_eq!(
+            result, expected,
+            "the current path should be the value of CARGO_MANIFEST_DIR"
+        )
+    }
+}
