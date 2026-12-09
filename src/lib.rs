@@ -1,8 +1,8 @@
 extern crate core;
 
-pub mod config;
 pub mod application;
-pub mod utils;
+pub mod config;
 pub mod domain;
-pub mod ports;
 pub mod infrastructure;
+pub mod ports;
+pub mod utils;
