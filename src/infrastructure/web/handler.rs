@@ -6,7 +6,7 @@ use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 
-#[derive(Debug,Clone)]
+#[derive(Debug, Clone)]
 pub struct WebHandler {
     pub summary_repository: SummaryRepository,
 }
@@ -21,21 +21,26 @@ impl WebHandler {
         }
     }
     pub async fn health_status() -> (StatusCode, Json<HealthDto>) {
-        let dto= HealthDto{active:true};
+        let dto = HealthDto { active: true };
 
-        (StatusCode::OK,Json(dto))
+        (StatusCode::OK, Json(dto))
     }
 
     // Newsletter
 
     pub async fn get_by_public_id(
         Path(public_id): Path<String>,
-        State(state): State<Self>) -> (StatusCode, Json<Option<NewsletterDto>>) {
-        let entity_opt = state.summary_repository.find_by_public_id(public_id).await.unwrap();
+        State(state): State<Self>,
+    ) -> (StatusCode, Json<Option<NewsletterDto>>) {
+        let entity_opt = state
+            .summary_repository
+            .find_by_public_id(public_id)
+            .await
+            .unwrap();
 
         if entity_opt.is_none() {
             return (StatusCode::NO_CONTENT, Json(None));
-        } 
+        }
 
         let entity = entity_opt.unwrap();
 
@@ -49,14 +54,17 @@ impl WebHandler {
             },
         };
 
-        (StatusCode::OK,Json(Some(dto)))
+        (StatusCode::OK, Json(Some(dto)))
     }
 
-    pub async fn get_latest_newsletter(State(state): State<Self>) -> (StatusCode, Json<Option<NewsletterDto>>) {
-        let latest_summary_opt: Option<SummaryEntity> = state.summary_repository.find_latest().await.unwrap();
+    pub async fn get_latest_newsletter(
+        State(state): State<Self>,
+    ) -> (StatusCode, Json<Option<NewsletterDto>>) {
+        let latest_summary_opt: Option<SummaryEntity> =
+            state.summary_repository.find_latest().await.unwrap();
 
         if latest_summary_opt.is_none() {
-           return (StatusCode::NO_CONTENT, Json(None));
+            return (StatusCode::NO_CONTENT, Json(None));
         }
         let entity = latest_summary_opt.unwrap();
 
@@ -73,19 +81,20 @@ impl WebHandler {
         (StatusCode::OK, Json(Some(dto)))
     }
 
-    pub async fn all_shorts(State(state) : State<Self>) -> (StatusCode, Json<Vec<NewsletterShortDto>>) {
-        let summaries: Vec<crate::domain::database::model::SummaryEntity> = state.summary_repository.find_all().await.unwrap();
+    pub async fn all_shorts(
+        State(state): State<Self>,
+    ) -> (StatusCode, Json<Vec<NewsletterShortDto>>) {
+        let summaries: Vec<crate::domain::database::model::SummaryEntity> =
+            state.summary_repository.find_all().await.unwrap();
 
-        let dtos: Vec<NewsletterShortDto> = summaries.iter()
-        .map(|it| NewsletterShortDto
-             { 
-                public_id: it.public_id.to_string(), 
-                date: it.created_at.date_naive(), 
-                title: it.title.clone() 
-            }
-
-        )
-        .collect();
+        let dtos: Vec<NewsletterShortDto> = summaries
+            .iter()
+            .map(|it| NewsletterShortDto {
+                public_id: it.public_id.to_string(),
+                date: it.created_at.date_naive(),
+                title: it.title.clone(),
+            })
+            .collect();
 
         (StatusCode::OK, Json(dtos))
     }

@@ -21,8 +21,7 @@ impl NotificationI for DiscordAdapter {
         })
             .to_string();
 
-        let form = Form::new()
-            .text("payload_json", payload_json);
+        let form = Form::new().text("payload_json", payload_json);
 
         let response = self
             .client

@@ -23,7 +23,7 @@ impl From<std::io::Error> for AiError {
 impl From<serde_json::error::Error> for AiError {
     fn from(err: serde_json::error::Error) -> Self {
         AiError {
-            message: format!("{}",err)
+            message: format!("{}", err),
         }
     }
 }

@@ -16,13 +16,27 @@ pub fn map_channel_item(item: &Item) -> FeedItem {
 
     let mut guid: String = match &item.guid {
         Some(guid) => guid.value().to_string(),
-        None => hash_guid(format!("{}{}",&item.title.clone().unwrap_or_default(),&item.link.clone().unwrap_or_default()).as_str()),
+        None => hash_guid(
+            format!(
+                "{}{}",
+                &item.title.clone().unwrap_or_default(),
+                &item.link.clone().unwrap_or_default()
+            )
+            .as_str(),
+        ),
     };
 
     let mut link = String::new();
     if re_url.is_match(&guid) {
         link.push_str(&guid);
-        guid =hash_guid(format!("{}{}",&item.title.clone().unwrap_or_default(),&item.link.clone().unwrap_or_default()).as_str());
+        guid = hash_guid(
+            format!(
+                "{}{}",
+                &item.title.clone().unwrap_or_default(),
+                &item.link.clone().unwrap_or_default()
+            )
+            .as_str(),
+        );
     }
 
     FeedItem {
@@ -37,6 +51,6 @@ pub fn map_channel_item(item: &Item) -> FeedItem {
 
 fn hash_guid(content: &str) -> String {
     let mut hasher = Sha256::new();
-    Digest::update(&mut hasher,content.as_bytes());
+    Digest::update(&mut hasher, content.as_bytes());
     hex::encode(hasher.finalize())
 }

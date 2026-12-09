@@ -27,5 +27,5 @@ pub struct AiSummaryResponse {
 pub struct AiSummaryContentItems {
     pub sub_title: String,
     pub source_ids: Vec<i64>,
-    pub content: String
+    pub content: String,
 }

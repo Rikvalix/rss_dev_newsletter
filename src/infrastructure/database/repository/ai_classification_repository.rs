@@ -1,8 +1,8 @@
 use crate::domain::ai::model::AiClassificationResponse;
 use crate::domain::database::model::AiClassificationEntity;
 use chrono::NaiveDate;
-use sqlx::types::Json;
 use sqlx::PgPool;
+use sqlx::types::Json;
 
 #[derive(Clone, Debug)]
 pub struct AiClassificationRepository {

@@ -2,7 +2,7 @@ use crate::domain::database::model::{AiSummaryEntity, SummaryEntity, SummaryMeta
 use sqlx::PgPool;
 use sqlx::types::Json;
 
-#[derive(Debug,Clone)]
+#[derive(Debug, Clone)]
 pub struct SummaryRepository {
     pub pool: PgPool,
 }
@@ -32,7 +32,10 @@ impl SummaryRepository {
         Ok(saved)
     }
 
-    pub async fn find_by_public_id(&self, public_id: String) -> Result<Option<SummaryEntity>, sqlx::Error> {
+    pub async fn find_by_public_id(
+        &self,
+        public_id: String,
+    ) -> Result<Option<SummaryEntity>, sqlx::Error> {
         let saved = sqlx::query_as::<_,SummaryEntity>(
             r#"SELECT id::bigint,public_id::uuid,ai_summary_id::bigint,title,content,metadata,created_at,updated_at 
             FROM SUMMARY s WHERE s.public_id::text = $1  
