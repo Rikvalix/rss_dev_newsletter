@@ -18,7 +18,6 @@ This is my first Rust project and is currently in development.
     - [Database](#database)
         - [Configuration](#database-configuration)
     - [AI](#ai)
-        - [Using Gemini](#using-gemini)
         - [Using Mistral Vibe](#using-mistral-vibe)
     - [Notification](#notification)
         - [Using Discord](#using-discord)
@@ -89,12 +88,6 @@ All prompts are located in the `config/ai` directory.
 | `article_summary_system_prompt_path` | System prompt to create a summary for a single email          | `ai_article_summary_system_prompt.md` |
 | `global_summary_system_prompt_path`  | System prompt for the global summary from all individual ones | `ai_global_summary_system_prompt.md`  |
 | `user_prompt_path`                   | User message sent with the file                               | `ai_user_message.md`                  |
-
-#### Using Gemini
-
-This crate uses `gemini-rust`. You must configure an API key on [Google AI Studio](https://aistudio.google.com/). To
-configure it, fill in the `[ai.gemini]` section in your configuration file. For the `model` field, the complete list of
-Gemini models is available [here](https://ai.google.dev/gemini-api/docs/models).
 
 #### Using Mistral Vibe
 

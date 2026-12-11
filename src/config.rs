@@ -40,14 +40,7 @@ pub struct DatabaseProperties {
 pub struct AiProperties {
     pub enable: bool,
     pub cron_string: String,
-    pub gemini: GeminiProperties,
     pub mistral: MistralProperties,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct GeminiProperties {
-    pub api_key: String,
-    pub model: String,
 }
 
 #[derive(Debug, Deserialize)]
