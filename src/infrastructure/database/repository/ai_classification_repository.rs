@@ -1,8 +1,8 @@
 use crate::domain::ai::model::AiClassificationResponse;
 use crate::domain::database::model::AiClassificationEntity;
 use chrono::NaiveDate;
-use sqlx::PgPool;
 use sqlx::types::Json;
+use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
 pub struct AiClassificationRepository {
@@ -10,6 +10,8 @@ pub struct AiClassificationRepository {
 }
 
 impl AiClassificationRepository {
+    const FIELDS: &str = "id::bigint, content::json, created_at, updated_at";
+
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
@@ -21,16 +23,14 @@ impl AiClassificationRepository {
     ) -> Result<AiClassificationEntity, sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
-        let classification = sqlx::query_as::<_, AiClassificationEntity>(
-            r#"
-                INSERT INTO AI_CLASSIFICATION(content)
-                VALUES($1)
-                RETURNING id::bigint,content::json, created_at, updated_at
-            "#,
-        )
-        .bind(Json(item))
-        .fetch_one(&mut *tx)
-        .await?;
+        let sql = format!(
+            "INSERT INTO AI_CLASSIFICATION(content) VALUES ($1) RETURNING {}",
+            Self::FIELDS
+        );
+        let classification = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
+            .bind(Json(item))
+            .fetch_one(&mut *tx)
+            .await?;
 
         sqlx::query(
             r#"
@@ -47,13 +47,16 @@ impl AiClassificationRepository {
 
         Ok(classification)
     }
+
     pub async fn get_by_creation_date(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiClassificationEntity>, sqlx::Error> {
-        let entity: Option<AiClassificationEntity> = sqlx::query_as::<_, AiClassificationEntity>(r#"
-            SELECT id::bigint,content::json, created_at, updated_at FROM AI_CLASSIFICATION ac WHERE DATE(ac.created_at) = $1
-        "#)
+        let sql = format!(
+            "SELECT {} FROM AI_CLASSIFICATION ac WHERE DATE(ac.created_at) = $1",
+            Self::FIELDS
+        );
+        let entity = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
             .bind(date)
             .fetch_optional(&self.pool)
             .await?;

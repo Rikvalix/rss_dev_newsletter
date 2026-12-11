@@ -1,6 +1,6 @@
 use crate::domain::database::model::FeedEntity;
 use crate::domain::rss::model::Feed;
-use sqlx::PgPool;
+use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
 pub struct FeedRepository {
@@ -8,6 +8,8 @@ pub struct FeedRepository {
 }
 
 impl FeedRepository {
+    const FIELDS: &str = "id::bigint, title, url, feed_type, is_active, created_at, updated_at";
+
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
@@ -17,33 +19,37 @@ impl FeedRepository {
             return Ok(existing_feed);
         }
 
-        let saved = sqlx::query_as::<_, FeedEntity>(
-            r#"
-            insert into FEEDS (title, url, feed_type, is_active)
-            VALUES($1,$2,$3,$4)
-            RETURNING id::bigint, title, url, feed_type, is_active, updated_at,created_at
-            "#,
-        )
-        .bind(&feed.title)
-        .bind(&feed.url)
-        .bind(&feed.feed_type.to_string())
-        .bind(feed.is_active)
-        .fetch_one(&self.pool)
-        .await?;
+        let sql = format!(
+            "INSERT INTO FEEDS (title, url, feed_type, is_active) VALUES ($1, $2, $3, $4) RETURNING {}",
+            Self::FIELDS
+        );
+        let saved = sqlx::query_as::<_, FeedEntity>(AssertSqlSafe(sql))
+            .bind(&feed.title)
+            .bind(&feed.url)
+            .bind(&feed.feed_type.to_string())
+            .bind(feed.is_active)
+            .fetch_one(&self.pool)
+            .await?;
 
         Ok(saved)
     }
 
     pub async fn find_all(&self, is_active: bool) -> Result<Vec<FeedEntity>, sqlx::Error> {
-        let feeds = sqlx::query_as::<_, FeedEntity>("SELECT id::bigint, title, url, feed_type, is_active,created_at, updated_at FROM FEEDS f WHERE f.is_active = $1")
+        let sql = format!(
+            "SELECT {} FROM FEEDS f WHERE f.is_active = $1",
+            Self::FIELDS
+        );
+        let feeds = sqlx::query_as::<_, FeedEntity>(AssertSqlSafe(sql))
             .bind(is_active)
-        .fetch_all(&self.pool)
+            .fetch_all(&self.pool)
             .await?;
 
         Ok(feeds)
     }
+
     pub async fn find_by_title(&self, title: &str) -> Result<Option<FeedEntity>, sqlx::Error> {
-        let feed = sqlx::query_as::<_, FeedEntity>("select id::bigint, title, url, feed_type, is_active, created_at, updated_at from feeds where title = $1")
+        let sql = format!("SELECT {} FROM feeds WHERE title = $1", Self::FIELDS);
+        let feed = sqlx::query_as::<_, FeedEntity>(AssertSqlSafe(sql))
             .bind(title)
             .fetch_optional(&self.pool)
             .await?;
