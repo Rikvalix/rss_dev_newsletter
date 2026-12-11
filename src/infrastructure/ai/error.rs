@@ -1,4 +1,3 @@
-use gemini_rust::{ClientError, FilesError};
 use std::fmt::Display;
 
 #[derive(Debug, Clone)]
@@ -22,22 +21,6 @@ impl From<std::io::Error> for AiError {
 
 impl From<serde_json::error::Error> for AiError {
     fn from(err: serde_json::error::Error) -> Self {
-        AiError {
-            message: format!("{}", err),
-        }
-    }
-}
-
-// Gemini
-impl From<ClientError> for AiError {
-    fn from(err: ClientError) -> Self {
-        AiError {
-            message: format!("{}", err),
-        }
-    }
-}
-impl From<FilesError> for AiError {
-    fn from(err: FilesError) -> Self {
         AiError {
             message: format!("{}", err),
         }
