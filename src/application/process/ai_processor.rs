@@ -100,8 +100,7 @@ impl AiProcessor {
         classified_items.important_articles.iter().for_each(|item| {
             if let Some(item) = today_feeds
                 .iter()
-                .filter(|today_item| today_item.id == item.id)
-                .next()
+                .find(|today_item| today_item.id == item.id)
             {
                 selected_items_id.push(item.id)
             }
@@ -112,8 +111,7 @@ impl AiProcessor {
             .await
             .map_err(|err| AiError {
                 message: format!("Failed to save classification: {}", err),
-            })?
-            .id;
+            })?;
 
         Ok(())
     }

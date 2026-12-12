@@ -61,11 +61,11 @@ impl AiI for MistralAdapter {
 
     async fn generate_classification(
         &self,
-        items: &Vec<FeedItemEntity>,
+        items: &[FeedItemEntity],
     ) -> Result<AiClassificationResponse, AiError> {
         let mut items_short: Vec<ShortFeedItem> = vec![];
 
-        for item in items.into_iter() {
+        for item in items.iter() {
             items_short.push(ShortFeedItem {
                 id: item.id,
                 title: item.title.clone(),
@@ -100,7 +100,7 @@ impl AiI for MistralAdapter {
 
     async fn generate_summary(
         &self,
-        items: &Vec<AiClassificationItemResponse>,
+        items: &[AiClassificationItemResponse],
     ) -> Result<AiSummaryResponse, AiError> {
         let content = serde_json::to_string(&items)?;
 

@@ -3,7 +3,7 @@ use crate::domain::database::model::FeedItemEntity;
 use markdown_gen::markdown::{AsMarkdown, Link, Markdown};
 use regex::Regex;
 
-pub fn summary_generator(summary: &AiSummaryResponse, feeds: &Vec<FeedItemEntity>) -> String {
+pub fn summary_generator(summary: &AiSummaryResponse, feeds: &[FeedItemEntity]) -> String {
     let mut buffer = Vec::new();
     let mut md = Markdown::new(&mut buffer);
 

@@ -26,14 +26,14 @@ impl MarkdownNotificationProcessor {
         feed_item_repository: &FeedItemRepository,
         notification_repository: &NotificationRepository,
         summary_repository: &SummaryRepository,
-        website: &String,
+        website: &str,
     ) -> Result<Self, Box<dyn Error>> {
         Ok(Self {
             ai_summary_repository: ai_summary_repository.clone(),
             feed_item_repository: feed_item_repository.clone(),
             notification_repository: notification_repository.clone(),
             summary_repository: summary_repository.clone(),
-            website: website.clone(),
+            website: website.to_owned(),
         })
     }
 

@@ -8,6 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
+    - name: Clippy
+      run: cargo clippy
     - name: Lint
       run: cargo fmt --check
     - name: Run tests
