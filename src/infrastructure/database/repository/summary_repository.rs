@@ -22,7 +22,7 @@ impl SummaryRepository {
                 INSERT INTO SUMMARY (ai_summary_id,title,content,metadata)
                 VALUES ($1,$2,$3,$4)
                 RETURNING id::bigint, public_id::uuid,ai_summary_id::bigint,title,content,metadata, created_at, updated_at"#)
-            .bind(&ai_summary_response.id)
+            .bind(ai_summary_response.id)
             .bind(&ai_summary_response.content.global_title)
             .bind(markdown_content)
             .bind(Json(metadata))

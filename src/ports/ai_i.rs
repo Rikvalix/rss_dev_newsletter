@@ -25,11 +25,11 @@ pub trait AiI: Sized {
     /// returns: impl Future<Output=Result<ShortFeedResponse, AiError>>
     fn generate_classification(
         &self,
-        items: &Vec<FeedItemEntity>,
+        items: &[FeedItemEntity],
     ) -> impl Future<Output = Result<AiClassificationResponse, AiError>>;
 
     fn generate_summary(
         &self,
-        items: &Vec<AiClassificationItemResponse>,
+        items: &[AiClassificationItemResponse],
     ) -> impl Future<Output = Result<AiSummaryResponse, AiError>>;
 }

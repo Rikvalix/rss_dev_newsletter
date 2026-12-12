@@ -12,8 +12,8 @@ impl NotificationI for DiscordAdapter {
     async fn send_summary(
         &self,
         date: &NaiveDate,
-        user: &String,
-        url_website: &String,
+        user: &str,
+        url_website: &str,
     ) -> Result<(), reqwest::Error> {
         let payload_json = json!({
             "content": format!("**Bonjour {}, le brief IA du {}** est disponible à ce [lien]({}) !*",user,date,url_website),

@@ -58,12 +58,12 @@ fn init_application_configuration(
     database: &PgPool,
 ) -> ApplicationConfiguration {
     let repository_handler = RepositoryRepoHandler {
-        ai_classification_repository: AiClassificationRepository::new(&database),
-        ai_summary_repository: AiSummaryRepository::new(&database),
-        feed_item_repository: FeedItemRepository::new(&database),
-        feed_repository: FeedRepository::new(&database),
-        notification_repository: NotificationRepository::new(&database),
-        summary_repository: SummaryRepository::new(&database),
+        ai_classification_repository: AiClassificationRepository::new(database),
+        ai_summary_repository: AiSummaryRepository::new(database),
+        feed_item_repository: FeedItemRepository::new(database),
+        feed_repository: FeedRepository::new(database),
+        notification_repository: NotificationRepository::new(database),
+        summary_repository: SummaryRepository::new(database),
     };
 
     ApplicationConfiguration::new(repository_handler, settings)

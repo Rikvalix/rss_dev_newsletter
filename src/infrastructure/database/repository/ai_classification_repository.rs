@@ -17,7 +17,7 @@ impl AiClassificationRepository {
     pub async fn save(
         &self,
         item: &AiClassificationResponse,
-        feed_items: &Vec<i64>,
+        feed_items: &[i64],
     ) -> Result<AiClassificationEntity, sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
@@ -39,7 +39,7 @@ impl AiClassificationRepository {
                 "#,
         )
         .bind(classification.id)
-        .bind(&feed_items.iter().map(|id| id).collect::<Vec<_>>())
+        .bind(feed_items.iter().collect::<Vec<_>>())
         .execute(&mut *tx)
         .await?;
 

@@ -23,7 +23,9 @@ pub struct FeedItem {
 
 #[derive(Debug, Clone, Copy, EnumString, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
+#[derive(Default)]
 pub enum Type {
+    #[default]
     Tech,
     Data,
     DevOps,
@@ -40,11 +42,5 @@ impl fmt::Display for Type {
             Type::Ai => write!(f, "AI"),
             Type::Unknown => write!(f, "UNKNOWN"),
         }
-    }
-}
-
-impl Default for Type {
-    fn default() -> Self {
-        Type::Tech
     }
 }
