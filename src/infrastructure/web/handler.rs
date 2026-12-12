@@ -27,6 +27,11 @@ impl WebHandler {
     }
 
     // Newsletter
+    pub async fn generate_newsletter_summary(
+        State(state): State<Self>,
+    ) -> (StatusCode, Json<Option<NewsletterDto>>) {
+        todo!("")
+    }
 
     pub async fn get_by_public_id(
         Path(public_id): Path<String>,
