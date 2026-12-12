@@ -18,6 +18,7 @@ FROM debian:trixie-slim AS runner
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update \
+    && apt-get install -y ca-certificates \
     && apt-get install -y --no-install-recommends curl \
     && groupadd --gid 1001 appuser \
     && useradd --uid 1001 --gid 1001 --home-dir /app --shell /usr/sbin/nologin appuser
