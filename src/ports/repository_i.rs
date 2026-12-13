@@ -61,7 +61,7 @@ pub trait SummaryRepository: Send + Sync + Debug {
     async fn save(
         &self,
         ai_summary_response: &AiSummaryEntity,
-        markdown_content: &String,
+        markdown_content: &str,
         metadata: &SummaryMetadata,
     ) -> Result<SummaryEntity, sqlx::Error>;
     async fn find_by_public_id(
