@@ -1,22 +1,24 @@
 use crate::domain::database::model::FeedItemEntity;
 use crate::domain::rss::model::FeedItem;
+use crate::ports::repository_i::FeedItemRepository;
+use async_trait::async_trait;
+use chrono::NaiveDate;
 use sqlx::PgPool;
 
 #[derive(Clone, Debug)]
-pub struct FeedItemRepository {
+pub struct PostgresFeedItemRepository {
     pool: PgPool,
 }
 
-impl FeedItemRepository {
+impl PostgresFeedItemRepository {
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
-        &self,
-        item: &FeedItem,
-        feed_id: &i64,
-    ) -> Result<FeedItemEntity, sqlx::Error> {
+#[async_trait]
+impl FeedItemRepository for PostgresFeedItemRepository {
+    async fn save(&self, item: &FeedItem, feed_id: &i64) -> Result<FeedItemEntity, sqlx::Error> {
         if let Some(existing_feed_item) = self.find_by_guid(&item.guid).await? {
             return Ok(existing_feed_item);
         }
@@ -40,7 +42,7 @@ impl FeedItemRepository {
         Ok(saved)
     }
 
-    pub async fn find_by_guid(&self, guid: &str) -> Result<Option<FeedItemEntity>, sqlx::Error> {
+    async fn find_by_guid(&self, guid: &str) -> Result<Option<FeedItemEntity>, sqlx::Error> {
         let feed_item =
             sqlx::query_as::<_, FeedItemEntity>("SELECT id::bigint, feed_id::bigint, guid, url, title, content, created_at, updated_at FROM FEED_ITEMS WHERE guid = $1;")
                 .bind(guid)
@@ -50,9 +52,9 @@ impl FeedItemRepository {
         Ok(feed_item)
     }
 
-    pub async fn find_by_creation_date(
+    async fn find_by_creation_date(
         &self,
-        date: &chrono::NaiveDate,
+        date: &NaiveDate,
     ) -> Result<Vec<FeedItemEntity>, sqlx::Error> {
         let feeds = sqlx::query_as::<_, FeedItemEntity>(
             r#"select id::bigint,feed_id::bigint,guid,url,title,content,created_at,updated_at from feed_items f

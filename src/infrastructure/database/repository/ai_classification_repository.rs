@@ -1,20 +1,25 @@
 use crate::domain::ai::model::AiClassificationResponse;
 use crate::domain::database::model::AiClassificationEntity;
+use crate::ports::repository_i::AiClassificationRepository;
+use async_trait::async_trait;
 use chrono::NaiveDate;
 use sqlx::PgPool;
 use sqlx::types::Json;
 
 #[derive(Clone, Debug)]
-pub struct AiClassificationRepository {
+pub struct PostgresAiClassificationRepository {
     pool: PgPool,
 }
 
-impl AiClassificationRepository {
+impl PostgresAiClassificationRepository {
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
+#[async_trait]
+impl AiClassificationRepository for PostgresAiClassificationRepository {
+    async fn save(
         &self,
         item: &AiClassificationResponse,
         feed_items: &[i64],
@@ -47,7 +52,8 @@ impl AiClassificationRepository {
 
         Ok(classification)
     }
-    pub async fn get_by_creation_date(
+
+    async fn get_by_creation_date(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiClassificationEntity>, sqlx::Error> {

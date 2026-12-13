@@ -1,23 +1,23 @@
-use crate::domain::application::model::ApplicationConfiguration;
+use crate::application::application_configuration::ApplicationConfiguration;
 use crate::domain::database::model::SummaryEntity;
 use crate::domain::web::model::{HealthDto, MetadataDto, NewsletterDto, NewsletterShortDto};
-use crate::infrastructure::database::repository::summary_repository::SummaryRepository;
+use crate::ports::repository_i::SummaryRepository;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
+use std::sync::Arc;
 
 #[derive(Debug, Clone)]
 pub struct WebHandler {
-    pub summary_repository: SummaryRepository,
+    pub summary_repository: Arc<dyn SummaryRepository>,
 }
 
 impl WebHandler {
     pub fn new(application_configuration: &ApplicationConfiguration) -> WebHandler {
         WebHandler {
-            summary_repository: application_configuration
-                .repositories
-                .summary_repository
-                .clone(),
+            summary_repository: Arc::clone(
+                &application_configuration.repositories.summary_repository,
+            ),
         }
     }
     pub async fn health_status() -> (StatusCode, Json<HealthDto>) {

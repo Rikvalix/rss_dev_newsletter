@@ -1,20 +1,25 @@
 use crate::domain::ai::model::AiSummaryResponse;
 use crate::domain::database::model::{AiSummaryEntity, AiSummaryWithFeedItems, FeedItemEntity};
+use crate::ports::repository_i::AiSummaryRepository;
+use async_trait::async_trait;
 use chrono::NaiveDate;
 use sqlx::PgPool;
 use sqlx::types::Json;
 
 #[derive(Clone, Debug)]
-pub struct AiSummaryRepository {
+pub struct PostgresAiSummaryRepository {
     pool: PgPool,
 }
 
-impl AiSummaryRepository {
+impl PostgresAiSummaryRepository {
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
+#[async_trait]
+impl AiSummaryRepository for PostgresAiSummaryRepository {
+    async fn save(
         &self,
         summary: &AiSummaryResponse,
         ai_classification_id: &i64,
@@ -34,7 +39,7 @@ impl AiSummaryRepository {
         Ok(saved)
     }
 
-    pub async fn get_by_creation_date_with_feed_items(
+    async fn get_by_creation_date_with_feed_items(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiSummaryWithFeedItems>, sqlx::Error> {

@@ -1,18 +1,23 @@
 use crate::domain::database::model::{AiSummaryEntity, SummaryEntity, SummaryMetadata};
+use crate::ports::repository_i::SummaryRepository;
+use async_trait::async_trait;
 use sqlx::PgPool;
 use sqlx::types::Json;
 
 #[derive(Debug, Clone)]
-pub struct SummaryRepository {
+pub struct PostgresSummaryRepository {
     pub pool: PgPool,
 }
 
-impl SummaryRepository {
+impl PostgresSummaryRepository {
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
+#[async_trait]
+impl SummaryRepository for PostgresSummaryRepository {
+    async fn save(
         &self,
         ai_summary_response: &AiSummaryEntity,
         markdown_content: &String,
@@ -32,13 +37,13 @@ impl SummaryRepository {
         Ok(saved)
     }
 
-    pub async fn find_by_public_id(
+    async fn find_by_public_id(
         &self,
         public_id: String,
     ) -> Result<Option<SummaryEntity>, sqlx::Error> {
         let saved = sqlx::query_as::<_,SummaryEntity>(
-            r#"SELECT id::bigint,public_id::uuid,ai_summary_id::bigint,title,content,metadata,created_at,updated_at 
-            FROM SUMMARY s WHERE s.public_id::text = $1  
+            r#"SELECT id::bigint,public_id::uuid,ai_summary_id::bigint,title,content,metadata,created_at,updated_at
+            FROM SUMMARY s WHERE s.public_id::text = $1
             "#)
             .bind(public_id)
             .fetch_optional(&self.pool)
@@ -47,7 +52,7 @@ impl SummaryRepository {
         Ok(saved)
     }
 
-    pub async fn find_latest(&self) -> Result<Option<SummaryEntity>, sqlx::Error> {
+    async fn find_latest(&self) -> Result<Option<SummaryEntity>, sqlx::Error> {
         let saved =
             sqlx::query_as::<_, SummaryEntity>("SELECT id::bigint,public_id::uuid,ai_summary_id::bigint,title,content,metadata,created_at,updated_at FROM SUMMARY ORDER BY ID::bigint DESC LIMIT 1")
                 .fetch_optional(&self.pool)
@@ -55,7 +60,7 @@ impl SummaryRepository {
         Ok(saved)
     }
 
-    pub async fn find_all(&self) -> Result<Vec<SummaryEntity>, sqlx::Error> {
+    async fn find_all(&self) -> Result<Vec<SummaryEntity>, sqlx::Error> {
         let all = sqlx::query_as::<_,SummaryEntity>(
             r#"SELECT id::bigint,public_id::uuid,ai_summary_id::bigint,title,content,metadata,created_at,updated_at FROM SUMMARY ORDER BY ID DESC"#
         )
