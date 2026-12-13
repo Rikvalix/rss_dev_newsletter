@@ -1,5 +1,5 @@
-use crate::domain::database::model::{AiClassificationEntity, AiSummaryWithFeedItems};
-use crate::infrastructure::ai::error::AiError;
+use crate::domain::ai::errors::AiError;
+use crate::domain::ai::model::{AiClassification, AiSummaryWithItems};
 use crate::infrastructure::ai::mistral::MistralAdapter;
 use crate::ports::ai_i::AiI;
 use crate::ports::repository_i::{
@@ -35,7 +35,7 @@ impl AiProcessor {
 
     pub async fn process(&self) -> Result<(), AiError> {
         let current_date: NaiveDate = Utc::now().naive_utc().date();
-        let check_classification_already_generated: Option<AiClassificationEntity> = self
+        let check_classification_already_generated: Option<AiClassification> = self
             .ai_classification_repository
             .get_by_creation_date(&current_date)
             .await
@@ -53,7 +53,7 @@ impl AiProcessor {
             info!("AI classification has been already proceed");
         }
 
-        let check_summary_generated: Option<AiSummaryWithFeedItems> = self
+        let check_summary_generated: Option<AiSummaryWithItems> = self
             .ai_summary_repository
             .get_by_creation_date_with_feed_items(&current_date)
             .await
@@ -87,9 +87,17 @@ impl AiProcessor {
             return Ok(());
         }
 
+        let short_items: Vec<crate::domain::ai::model::ShortFeedItem> = today_feeds
+            .iter()
+            .map(|f| crate::domain::ai::model::ShortFeedItem {
+                id: f.id.map(|i| i.0).unwrap_or(0),
+                title: f.title.clone(),
+            })
+            .collect();
+
         let classified_items = self
             .ai_client
-            .generate_classification(&today_feeds)
+            .generate_classification(&short_items)
             .await
             .map_err(|err| {
                 error!("Failed to generate classification: {}", err);
@@ -101,9 +109,9 @@ impl AiProcessor {
         classified_items.important_articles.iter().for_each(|item| {
             if let Some(item) = today_feeds
                 .iter()
-                .find(|today_item| today_item.id == item.id)
+                .find(|today_item| today_item.id.map(|i| i.0) == Some(item.id))
             {
-                selected_items_id.push(item.id)
+                selected_items_id.push(item.id.map(|i| i.0).unwrap_or(0))
             }
         });
 

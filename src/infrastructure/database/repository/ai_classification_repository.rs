@@ -1,5 +1,6 @@
-use crate::domain::ai::model::AiClassificationResponse;
-use crate::domain::database::model::AiClassificationEntity;
+use crate::domain::ai::model::{AiClassification, AiClassificationResponse};
+use crate::infrastructure::database::entities::AiClassificationEntity;
+use crate::infrastructure::database::mappers::ai_classification_to_domain;
 use crate::ports::repository_i::AiClassificationRepository;
 use async_trait::async_trait;
 use chrono::NaiveDate;
@@ -23,10 +24,10 @@ impl AiClassificationRepository for PostgresAiClassificationRepository {
         &self,
         item: &AiClassificationResponse,
         feed_items: &[i64],
-    ) -> Result<AiClassificationEntity, sqlx::Error> {
+    ) -> Result<AiClassification, sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
-        let classification = sqlx::query_as::<_, AiClassificationEntity>(
+        let entity = sqlx::query_as::<_, AiClassificationEntity>(
             r#"
                 INSERT INTO AI_CLASSIFICATION(content)
                 VALUES($1)
@@ -43,27 +44,27 @@ impl AiClassificationRepository for PostgresAiClassificationRepository {
                     SELECT $1, unnest($2::bigint[])
                 "#,
         )
-        .bind(classification.id)
+        .bind(entity.id)
         .bind(feed_items.iter().collect::<Vec<_>>())
         .execute(&mut *tx)
         .await?;
 
         tx.commit().await?;
 
-        Ok(classification)
+        Ok(ai_classification_to_domain(entity))
     }
 
     async fn get_by_creation_date(
         &self,
         date: &NaiveDate,
-    ) -> Result<Option<AiClassificationEntity>, sqlx::Error> {
-        let entity: Option<AiClassificationEntity> = sqlx::query_as::<_, AiClassificationEntity>(r#"
+    ) -> Result<Option<AiClassification>, sqlx::Error> {
+        let row = sqlx::query_as::<_, AiClassificationEntity>(r#"
             SELECT id::bigint,content::json, created_at, updated_at FROM AI_CLASSIFICATION ac WHERE DATE(ac.created_at) = $1
         "#)
             .bind(date)
             .fetch_optional(&self.pool)
             .await?;
 
-        Ok(entity)
+        Ok(row.map(ai_classification_to_domain))
     }
 }

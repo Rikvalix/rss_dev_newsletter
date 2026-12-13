@@ -1,4 +1,4 @@
-use crate::domain::database::model::FeedEntity;
+use crate::domain::rss::model::Feed;
 use crate::infrastructure::rss::feed_item_mapper::map_channel_item;
 use crate::infrastructure::rss::rss_client::RssAdapter;
 use crate::ports::repository_i::{FeedItemRepository, FeedRepository};
@@ -34,7 +34,7 @@ impl RssProcessor {
     }
 
     /// Fetch channel content and save it
-    async fn process_channel(&self, feed: &FeedEntity) -> Result<(), Box<dyn std::error::Error>> {
+    async fn process_channel(&self, feed: &Feed) -> Result<(), Box<dyn std::error::Error>> {
         let channel = match self.client.fetch(&feed.url).await {
             Ok(result) => result,
             Err(err) => {
@@ -42,9 +42,12 @@ impl RssProcessor {
                 return Err(err);
             }
         };
+        let Some(feed_id) = feed.id else {
+            return Err("feed has no id".into());
+        };
         for item in &channel.items {
             let feed_item = map_channel_item(item);
-            self.feed_item_repository.save(&feed_item, &feed.id).await?;
+            self.feed_item_repository.save(&feed_item, &feed_id).await?;
         }
         Ok(())
     }
