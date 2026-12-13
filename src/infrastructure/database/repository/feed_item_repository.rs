@@ -1,27 +1,31 @@
-use crate::domain::database::model::FeedItemEntity;
 use crate::domain::rss::model::FeedItem;
+use crate::domain::rss::value_objects::{FeedId, Guid};
+use crate::infrastructure::database::entities::FeedItemEntity;
+use crate::infrastructure::database::mappers::feed_item_to_domain;
+use crate::ports::repository_i::FeedItemRepository;
+use async_trait::async_trait;
+use chrono::NaiveDate;
 use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
-pub struct FeedItemRepository {
+pub struct PostgresFeedItemRepository {
     pool: PgPool,
 }
 
-impl FeedItemRepository {
+impl PostgresFeedItemRepository {
     const FIELDS: &str =
         "id::bigint, feed_id::bigint, guid, url, title, content, created_at, updated_at";
 
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
-        &self,
-        item: &FeedItem,
-        feed_id: &i64,
-    ) -> Result<FeedItemEntity, sqlx::Error> {
-        if let Some(existing_feed_item) = self.find_by_guid(&item.guid).await? {
-            return Ok(existing_feed_item);
+#[async_trait]
+impl FeedItemRepository for PostgresFeedItemRepository {
+    async fn save(&self, item: &FeedItem, feed_id: &FeedId) -> Result<FeedItem, sqlx::Error> {
+        if let Some(existing) = self.find_by_guid(&Guid(item.guid.clone())).await? {
+            return Ok(existing);
         }
 
         let sql = format!(
@@ -29,7 +33,7 @@ impl FeedItemRepository {
             Self::FIELDS
         );
         let saved = sqlx::query_as::<_, FeedItemEntity>(AssertSqlSafe(sql))
-            .bind(feed_id)
+            .bind(feed_id.0)
             .bind(&item.guid)
             .bind(&item.title)
             .bind(&item.url)
@@ -39,31 +43,28 @@ impl FeedItemRepository {
             .fetch_one(&self.pool)
             .await?;
 
-        Ok(saved)
+        Ok(feed_item_to_domain(saved))
     }
 
-    pub async fn find_by_guid(&self, guid: &str) -> Result<Option<FeedItemEntity>, sqlx::Error> {
+    async fn find_by_guid(&self, guid: &Guid) -> Result<Option<FeedItem>, sqlx::Error> {
         let sql = format!("SELECT {} FROM FEED_ITEMS WHERE guid = $1", Self::FIELDS);
-        let feed_item = sqlx::query_as::<_, FeedItemEntity>(AssertSqlSafe(sql))
-            .bind(guid)
+        let row = sqlx::query_as::<_, FeedItemEntity>(AssertSqlSafe(sql))
+            .bind(guid.as_str())
             .fetch_optional(&self.pool)
             .await?;
 
-        Ok(feed_item)
+        Ok(row.map(feed_item_to_domain))
     }
 
-    pub async fn find_by_creation_date(
-        &self,
-        date: &chrono::NaiveDate,
-    ) -> Result<Vec<FeedItemEntity>, sqlx::Error> {
+    async fn find_by_creation_date(&self, date: &NaiveDate) -> Result<Vec<FeedItem>, sqlx::Error> {
         let sql = format!(
             "SELECT {} FROM feed_items f WHERE DATE(f.created_at) = $1",
             Self::FIELDS
         );
-        let feeds = sqlx::query_as::<_, FeedItemEntity>(AssertSqlSafe(sql))
+        let rows = sqlx::query_as::<_, FeedItemEntity>(AssertSqlSafe(sql))
             .bind(date)
             .fetch_all(&self.pool)
             .await?;
-        Ok(feeds)
+        Ok(rows.into_iter().map(feed_item_to_domain).collect())
     }
 }

@@ -1,17 +1,18 @@
 use log::{error, info};
+use rss_dev_newsletter::application::application_configuration::ApplicationConfiguration;
+use rss_dev_newsletter::application::repository_handler::RepositoryRepoHandler;
 use rss_dev_newsletter::application::scheduler::init_scheduled_task;
 use rss_dev_newsletter::application::web_server::run_web_server;
 use rss_dev_newsletter::config::GlobalProperties;
-use rss_dev_newsletter::domain::application::model::ApplicationConfiguration;
-use rss_dev_newsletter::domain::database::model::RepositoryRepoHandler;
 use rss_dev_newsletter::infrastructure::database::init_database::init_postgres_database;
-use rss_dev_newsletter::infrastructure::database::repository::ai_classification_repository::AiClassificationRepository;
-use rss_dev_newsletter::infrastructure::database::repository::ai_summary_repository::AiSummaryRepository;
-use rss_dev_newsletter::infrastructure::database::repository::feed_item_repository::FeedItemRepository;
-use rss_dev_newsletter::infrastructure::database::repository::feed_repository::FeedRepository;
-use rss_dev_newsletter::infrastructure::database::repository::notification_repository::NotificationRepository;
-use rss_dev_newsletter::infrastructure::database::repository::summary_repository::SummaryRepository;
+use rss_dev_newsletter::infrastructure::database::repository::ai_classification_repository::PostgresAiClassificationRepository;
+use rss_dev_newsletter::infrastructure::database::repository::ai_summary_repository::PostgresAiSummaryRepository;
+use rss_dev_newsletter::infrastructure::database::repository::feed_item_repository::PostgresFeedItemRepository;
+use rss_dev_newsletter::infrastructure::database::repository::feed_repository::PostgresFeedRepository;
+use rss_dev_newsletter::infrastructure::database::repository::notification_repository::PostgresNotificationRepository;
+use rss_dev_newsletter::infrastructure::database::repository::summary_repository::PostgresSummaryRepository;
 use sqlx::PgPool;
+use std::sync::Arc;
 use tracing_subscriber::fmt::time;
 
 #[tokio::main]
@@ -58,12 +59,12 @@ fn init_application_configuration(
     database: &PgPool,
 ) -> ApplicationConfiguration {
     let repository_handler = RepositoryRepoHandler {
-        ai_classification_repository: AiClassificationRepository::new(&database),
-        ai_summary_repository: AiSummaryRepository::new(&database),
-        feed_item_repository: FeedItemRepository::new(&database),
-        feed_repository: FeedRepository::new(&database),
-        notification_repository: NotificationRepository::new(&database),
-        summary_repository: SummaryRepository::new(&database),
+        ai_classification_repository: Arc::new(PostgresAiClassificationRepository::new(database)),
+        ai_summary_repository: Arc::new(PostgresAiSummaryRepository::new(database)),
+        feed_item_repository: Arc::new(PostgresFeedItemRepository::new(database)),
+        feed_repository: Arc::new(PostgresFeedRepository::new(database)),
+        notification_repository: Arc::new(PostgresNotificationRepository::new(database)),
+        summary_repository: Arc::new(PostgresSummaryRepository::new(database)),
     };
 
     ApplicationConfiguration::new(repository_handler, settings)

@@ -1,33 +1,39 @@
-use crate::domain::ai::model::AiClassificationResponse;
-use crate::domain::database::model::AiClassificationEntity;
+use crate::domain::ai::model::{AiClassification, AiClassificationResponse};
+use crate::infrastructure::database::entities::AiClassificationEntity;
+use crate::infrastructure::database::mappers::ai_classification_to_domain;
+use crate::ports::repository_i::AiClassificationRepository;
+use async_trait::async_trait;
 use chrono::NaiveDate;
 use sqlx::types::Json;
 use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
-pub struct AiClassificationRepository {
+pub struct PostgresAiClassificationRepository {
     pool: PgPool,
 }
 
-impl AiClassificationRepository {
+impl PostgresAiClassificationRepository {
     const FIELDS: &str = "id::bigint, content::json, created_at, updated_at";
 
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
+#[async_trait]
+impl AiClassificationRepository for PostgresAiClassificationRepository {
+    async fn save(
         &self,
         item: &AiClassificationResponse,
-        feed_items: &Vec<i64>,
-    ) -> Result<AiClassificationEntity, sqlx::Error> {
+        feed_items: &[i64],
+    ) -> Result<AiClassification, sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
         let sql = format!(
             "INSERT INTO AI_CLASSIFICATION(content) VALUES ($1) RETURNING {}",
             Self::FIELDS
         );
-        let classification = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
+        let entity = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
             .bind(Json(item))
             .fetch_one(&mut *tx)
             .await?;
@@ -38,29 +44,29 @@ impl AiClassificationRepository {
                     SELECT $1, unnest($2::bigint[])
                 "#,
         )
-        .bind(classification.id)
-        .bind(&feed_items.iter().map(|id| id).collect::<Vec<_>>())
+        .bind(entity.id)
+        .bind(feed_items.iter().collect::<Vec<_>>())
         .execute(&mut *tx)
         .await?;
 
         tx.commit().await?;
 
-        Ok(classification)
+        Ok(ai_classification_to_domain(entity))
     }
 
-    pub async fn get_by_creation_date(
+    async fn get_by_creation_date(
         &self,
         date: &NaiveDate,
-    ) -> Result<Option<AiClassificationEntity>, sqlx::Error> {
+    ) -> Result<Option<AiClassification>, sqlx::Error> {
         let sql = format!(
             "SELECT {} FROM AI_CLASSIFICATION ac WHERE DATE(ac.created_at) = $1",
             Self::FIELDS
         );
-        let entity = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
+        let row = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
             .bind(date)
             .fetch_optional(&self.pool)
             .await?;
 
-        Ok(entity)
+        Ok(row.map(ai_classification_to_domain))
     }
 }

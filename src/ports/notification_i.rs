@@ -14,7 +14,7 @@ pub trait NotificationI {
     fn send_summary(
         &self,
         date: &NaiveDate,
-        user: &String,
-        url_website: &String,
+        user: &str,
+        url_website: &str,
     ) -> impl Future<Output = Result<(), reqwest::Error>>;
 }

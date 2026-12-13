@@ -1,9 +1,8 @@
 use crate::config::AiProperties;
+use crate::domain::ai::errors::AiError;
 use crate::domain::ai::model::{
-    AiClassificationItemResponse, AiClassificationResponse, AiSummaryResponse,
+    AiClassificationItemResponse, AiClassificationResponse, AiSummaryResponse, ShortFeedItem,
 };
-use crate::domain::database::model::FeedItemEntity;
-use crate::infrastructure::ai::error::AiError;
 
 /// Ai client interface to create summary from the differents emails
 pub trait AiI: Sized {
@@ -20,16 +19,16 @@ pub trait AiI: Sized {
     ///
     /// # Arguments
     ///
-    /// * `feed_items`: RSS items
+    /// * `feed_items`: RSS items (id + title only)
     ///
     /// returns: impl Future<Output=Result<ShortFeedResponse, AiError>>
     fn generate_classification(
         &self,
-        items: &Vec<FeedItemEntity>,
+        items: &[ShortFeedItem],
     ) -> impl Future<Output = Result<AiClassificationResponse, AiError>>;
 
     fn generate_summary(
         &self,
-        items: &Vec<AiClassificationItemResponse>,
+        items: &[AiClassificationItemResponse],
     ) -> impl Future<Output = Result<AiSummaryResponse, AiError>>;
 }

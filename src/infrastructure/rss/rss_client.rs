@@ -10,6 +10,12 @@ pub struct RssAdapter {
     client: reqwest::Client,
 }
 
+impl Default for RssAdapter {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RssAdapter {
     pub fn new() -> Self {
         let mut headers = HeaderMap::new();

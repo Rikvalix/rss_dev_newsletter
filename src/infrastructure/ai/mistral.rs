@@ -1,9 +1,8 @@
 use crate::config::AiProperties;
+use crate::domain::ai::errors::AiError;
 use crate::domain::ai::model::{
     AiClassificationItemResponse, AiClassificationResponse, AiSummaryResponse, ShortFeedItem,
 };
-use crate::domain::database::model::FeedItemEntity;
-use crate::infrastructure::ai::error::AiError;
 use crate::ports::ai_i::AiI;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -61,17 +60,9 @@ impl AiI for MistralAdapter {
 
     async fn generate_classification(
         &self,
-        items: &Vec<FeedItemEntity>,
+        items: &[ShortFeedItem],
     ) -> Result<AiClassificationResponse, AiError> {
-        let mut items_short: Vec<ShortFeedItem> = vec![];
-
-        for item in items.into_iter() {
-            items_short.push(ShortFeedItem {
-                id: item.id,
-                title: item.title.clone(),
-            })
-        }
-        let content = serde_json::to_string(&items_short)?;
+        let content = serde_json::to_string(items)?;
 
         let response_chat = self
             .client
@@ -100,7 +91,7 @@ impl AiI for MistralAdapter {
 
     async fn generate_summary(
         &self,
-        items: &Vec<AiClassificationItemResponse>,
+        items: &[AiClassificationItemResponse],
     ) -> Result<AiSummaryResponse, AiError> {
         let content = serde_json::to_string(&items)?;
 

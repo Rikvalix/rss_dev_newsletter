@@ -1,15 +1,22 @@
-use crate::domain::ai::model::AiSummaryResponse;
-use crate::domain::database::model::{AiSummaryEntity, AiSummaryWithFeedItems, FeedItemEntity};
+use crate::domain::ai::model::{AiSummary, AiSummaryResponse, AiSummaryWithItems};
+use crate::infrastructure::database::entities::{
+    AiSummaryEntity, AiSummaryWithFeedItems, FeedItemEntity,
+};
+use crate::infrastructure::database::mappers::{
+    ai_summary_to_domain, ai_summary_with_items_to_domain,
+};
+use crate::ports::repository_i::AiSummaryRepository;
+use async_trait::async_trait;
 use chrono::NaiveDate;
 use sqlx::types::Json;
 use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
-pub struct AiSummaryRepository {
+pub struct PostgresAiSummaryRepository {
     pool: PgPool,
 }
 
-impl AiSummaryRepository {
+impl PostgresAiSummaryRepository {
     const FIELDS: &str =
         "id::bigint, ai_classification_id::bigint, content::json, created_at, updated_at";
     const FEED_ITEM_FIELDS: &str =
@@ -18,29 +25,32 @@ impl AiSummaryRepository {
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
+}
 
-    pub async fn save(
+#[async_trait]
+impl AiSummaryRepository for PostgresAiSummaryRepository {
+    async fn save(
         &self,
         summary: &AiSummaryResponse,
         ai_classification_id: &i64,
-    ) -> Result<AiSummaryEntity, sqlx::Error> {
+    ) -> Result<AiSummary, sqlx::Error> {
         let sql = format!(
             "INSERT INTO ai_summary(content, ai_classification_id) VALUES ($1, $2) RETURNING {}",
             Self::FIELDS
         );
-        let saved = sqlx::query_as::<_, AiSummaryEntity>(AssertSqlSafe(sql))
+        let entity = sqlx::query_as::<_, AiSummaryEntity>(AssertSqlSafe(sql))
             .bind(Json(summary))
             .bind(ai_classification_id)
             .fetch_one(&self.pool)
             .await?;
 
-        Ok(saved)
+        Ok(ai_summary_to_domain(entity))
     }
 
-    pub async fn get_by_creation_date_with_feed_items(
+    async fn get_by_creation_date_with_feed_items(
         &self,
         date: &NaiveDate,
-    ) -> Result<Option<AiSummaryWithFeedItems>, sqlx::Error> {
+    ) -> Result<Option<AiSummaryWithItems>, sqlx::Error> {
         let sql = format!(
             "SELECT {} FROM AI_SUMMARY ac WHERE DATE(ac.created_at) = $1",
             Self::FIELDS
@@ -50,10 +60,9 @@ impl AiSummaryRepository {
             .fetch_optional(&self.pool)
             .await?;
 
-        if ai_summary.is_none() {
+        let Some(ai_summary) = ai_summary else {
             return Ok(None);
-        }
-        let ai_summary = ai_summary.unwrap();
+        };
 
         let sql = format!(
             "SELECT {} FROM feed_items fi INNER JOIN ai_classification_feed_items acfi ON acfi.feed_item_id = fi.id WHERE acfi.ai_classification_id = $1",
@@ -64,9 +73,11 @@ impl AiSummaryRepository {
             .fetch_all(&self.pool)
             .await?;
 
-        Ok(Some(AiSummaryWithFeedItems {
-            ai_summary,
-            feed_items,
-        }))
+        Ok(Some(ai_summary_with_items_to_domain(
+            AiSummaryWithFeedItems {
+                ai_summary,
+                feed_items,
+            },
+        )))
     }
 }
