@@ -24,7 +24,7 @@ impl SummaryRepository for PostgresSummaryRepository {
     async fn save(
         &self,
         ai_summary: &AiSummary,
-        markdown_content: &String,
+        markdown_content: &str,
         metadata: &SummaryMetadata,
     ) -> Result<Summary, sqlx::Error> {
         let entity = sqlx::query_as::<_, SummaryEntity>(r#"
