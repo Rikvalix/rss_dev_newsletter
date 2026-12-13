@@ -13,7 +13,7 @@ pub struct PostgresAiClassificationRepository {
 }
 
 impl PostgresAiClassificationRepository {
-    const FIELDS: &str = "id::bigint, content::json, created_at, updated_at";
+    const FIELDS: &str = "id::bigint, content::json,target_day::date, created_at, updated_at";
 
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
@@ -25,16 +25,18 @@ impl AiClassificationRepository for PostgresAiClassificationRepository {
     async fn save(
         &self,
         item: &AiClassificationResponse,
+        target_day: NaiveDate,
         feed_items: &[i64],
     ) -> Result<AiClassification, sqlx::Error> {
         let mut tx = self.pool.begin().await?;
 
         let sql = format!(
-            "INSERT INTO AI_CLASSIFICATION(content) VALUES ($1) RETURNING {}",
+            "INSERT INTO AI_CLASSIFICATION(content,target_day) VALUES ($1,$2) RETURNING {}",
             Self::FIELDS
         );
         let entity = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))
             .bind(Json(item))
+            .bind(target_day)
             .fetch_one(&mut *tx)
             .await?;
 
@@ -54,12 +56,12 @@ impl AiClassificationRepository for PostgresAiClassificationRepository {
         Ok(ai_classification_to_domain(entity))
     }
 
-    async fn get_by_creation_date(
+    async fn get_by_target_day(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiClassification>, sqlx::Error> {
         let sql = format!(
-            "SELECT {} FROM AI_CLASSIFICATION ac WHERE DATE(ac.created_at) = $1",
+            "SELECT {} FROM AI_CLASSIFICATION ac WHERE DATE(ac.target_day) = $1",
             Self::FIELDS
         );
         let row = sqlx::query_as::<_, AiClassificationEntity>(AssertSqlSafe(sql))

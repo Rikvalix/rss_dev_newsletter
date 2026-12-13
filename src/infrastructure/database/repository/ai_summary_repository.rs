@@ -17,8 +17,7 @@ pub struct PostgresAiSummaryRepository {
 }
 
 impl PostgresAiSummaryRepository {
-    const FIELDS: &str =
-        "id::bigint, ai_classification_id::bigint, content::json, created_at, updated_at";
+    const FIELDS: &str = "id::bigint, ai_classification_id::bigint, content::json,target_day::date, created_at, updated_at";
     const FEED_ITEM_FIELDS: &str =
         "id::bigint, feed_id::bigint, guid, url, title, content, created_at, updated_at";
 
@@ -32,27 +31,29 @@ impl AiSummaryRepository for PostgresAiSummaryRepository {
     async fn save(
         &self,
         summary: &AiSummaryResponse,
+        target_day: NaiveDate,
         ai_classification_id: &i64,
     ) -> Result<AiSummary, sqlx::Error> {
         let sql = format!(
-            "INSERT INTO ai_summary(content, ai_classification_id) VALUES ($1, $2) RETURNING {}",
+            "INSERT INTO ai_summary(content, ai_classification_id,target_day) VALUES ($1, $2,$3) RETURNING {}",
             Self::FIELDS
         );
         let entity = sqlx::query_as::<_, AiSummaryEntity>(AssertSqlSafe(sql))
             .bind(Json(summary))
             .bind(ai_classification_id)
+            .bind(target_day)
             .fetch_one(&self.pool)
             .await?;
 
         Ok(ai_summary_to_domain(entity))
     }
 
-    async fn get_by_creation_date_with_feed_items(
+    async fn get_by_target_day_with_feed_items(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiSummaryWithItems>, sqlx::Error> {
         let sql = format!(
-            "SELECT {} FROM AI_SUMMARY ac WHERE DATE(ac.created_at) = $1",
+            "SELECT {} FROM AI_SUMMARY ac WHERE DATE(ac.target_day) = $1",
             Self::FIELDS
         );
         let ai_summary = sqlx::query_as::<_, AiSummaryEntity>(AssertSqlSafe(sql))

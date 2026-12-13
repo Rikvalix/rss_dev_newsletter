@@ -40,6 +40,7 @@ pub fn ai_classification_to_domain(e: AiClassificationEntity) -> AiClassificatio
     AiClassification {
         id: e.id,
         content: e.content.0,
+        target_day: e.target_day,
         created_at: e.created_at,
         updated_at: e.updated_at,
     }
@@ -50,6 +51,7 @@ pub fn ai_summary_to_domain(e: AiSummaryEntity) -> AiSummary {
         id: e.id,
         ai_classification_id: e.ai_classification_id,
         content: e.content.0,
+        target_day: e.target_day,
         created_at: e.created_at,
         updated_at: e.updated_at,
     }

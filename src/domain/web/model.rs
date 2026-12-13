@@ -32,30 +32,29 @@ pub struct MetadataDto {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GenerateSummaryRequestDto {
-    pub regenerate: bool,
+    pub date: NaiveDate,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GenerateSummaryResponseDto {
     pub status: GenerateSummaryResponseStatus,
     pub message: String,
-    pub public_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, EnumString, Serialize, Deserialize)]
 #[serde(rename_all = "UPPERCASE")]
 pub enum GenerateSummaryResponseStatus {
-    GENERATED,
-    CONFLICT,
-    ERROR,
+    Ai,
+    Generated,
+    Markdown,
 }
 
 impl fmt::Display for GenerateSummaryResponseStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            GenerateSummaryResponseStatus::GENERATED => write!(f, "GENERATED"),
-            GenerateSummaryResponseStatus::CONFLICT => write!(f, "CONFLICT"),
-            GenerateSummaryResponseStatus::ERROR => write!(f, "ERROR"),
+            GenerateSummaryResponseStatus::Ai => write!(f, "AI_ERROR"),
+            GenerateSummaryResponseStatus::Generated => write!(f, "GENERATED"),
+            GenerateSummaryResponseStatus::Markdown => write!(f, "MARKDOWN_ERROR"),
         }
     }
 }

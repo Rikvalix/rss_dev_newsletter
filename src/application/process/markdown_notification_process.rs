@@ -15,6 +15,6 @@ impl MarkdownNotificationProcessor {
 
     pub async fn process(&self) -> Result<(), AiError> {
         let current_date = Utc::now().naive_utc().date();
-        self.app_service.process_day(current_date).await
+        self.app_service.process_day(current_date, false).await
     }
 }

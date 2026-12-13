@@ -36,6 +36,7 @@ pub struct AiSummaryContentItems {
 pub struct AiClassification {
     pub id: i64,
     pub content: AiClassificationResponse,
+    pub target_day: chrono::NaiveDate,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
@@ -45,6 +46,7 @@ pub struct AiSummary {
     pub id: i64,
     pub ai_classification_id: i64,
     pub content: AiSummaryResponse,
+    pub target_day: chrono::NaiveDate,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

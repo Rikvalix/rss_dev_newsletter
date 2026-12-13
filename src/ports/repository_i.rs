@@ -29,9 +29,10 @@ pub trait AiClassificationRepository: Send + Sync + Debug {
     async fn save(
         &self,
         item: &AiClassificationResponse,
+        target_day: NaiveDate,
         feed_items: &[i64],
     ) -> Result<AiClassification, sqlx::Error>;
-    async fn get_by_creation_date(
+    async fn get_by_target_day(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiClassification>, sqlx::Error>;
@@ -42,9 +43,10 @@ pub trait AiSummaryRepository: Send + Sync + Debug {
     async fn save(
         &self,
         summary: &AiSummaryResponse,
+        target_day: NaiveDate,
         ai_classification_id: &i64,
     ) -> Result<AiSummary, sqlx::Error>;
-    async fn get_by_creation_date_with_feed_items(
+    async fn get_by_target_day_with_feed_items(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiSummaryWithItems>, sqlx::Error>;
@@ -63,8 +65,7 @@ pub trait SummaryRepository: Send + Sync + Debug {
         markdown_content: &str,
         metadata: &SummaryMetadata,
     ) -> Result<Summary, sqlx::Error>;
-    async fn find_by_creation_date(&self, date: &NaiveDate)
-    -> Result<Option<Summary>, sqlx::Error>;
+    async fn find_by_target_day(&self, date: &NaiveDate) -> Result<Option<Summary>, sqlx::Error>;
     async fn find_by_public_id(&self, public_id: String) -> Result<Option<Summary>, sqlx::Error>;
     async fn find_latest(&self) -> Result<Option<Summary>, sqlx::Error>;
     async fn find_all(&self) -> Result<Vec<Summary>, sqlx::Error>;

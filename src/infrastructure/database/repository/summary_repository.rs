@@ -15,7 +15,7 @@ pub struct PostgresSummaryRepository {
 }
 
 impl PostgresSummaryRepository {
-    const FIELDS: &str = "id::bigint, public_id::uuid, ai_summary_id::bigint, title, content, metadata, created_at, updated_at";
+    const FIELDS: &str = "id::bigint, public_id::uuid, ai_summary_id::bigint, title, content, metadata,target_day::date, created_at, updated_at";
 
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
@@ -45,10 +45,7 @@ impl SummaryRepository for PostgresSummaryRepository {
         Ok(summary_to_domain(entity))
     }
 
-    async fn find_by_creation_date(
-        &self,
-        date: &NaiveDate,
-    ) -> Result<Option<Summary>, sqlx::Error> {
+    async fn find_by_target_day(&self, date: &NaiveDate) -> Result<Option<Summary>, sqlx::Error> {
         let sql = format!(
             "SELECT {} FROM SUMMARY WHERE DATE(created_at) = $1",
             Self::FIELDS

@@ -7,7 +7,7 @@ use crate::infrastructure::notification::discord::DiscordAdapter;
 use crate::ports::notification_i::NotificationI;
 use crate::ports::repository_i::{AiSummaryRepository, NotificationRepository, SummaryRepository};
 use chrono::NaiveDate;
-use log::error;
+use log::{error, info};
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -33,17 +33,18 @@ impl MarkdownNotificationApplicationService {
         }
     }
 
-    pub async fn process_day(&self, date: NaiveDate) -> Result<(), AiError> {
+    pub async fn process_day(&self, date: NaiveDate, notification: bool) -> Result<(), AiError> {
         let current_summary_items: Option<AiSummaryWithItems> = self
             .ai_summary_repository
-            .get_by_creation_date_with_feed_items(&date)
+            .get_by_target_day_with_feed_items(&date)
             .await
             .map_err(|err| {
                 error!("Error getting summary for {}: {}", date, err);
             })
             .unwrap();
-
-        if !DailyGuard::needs_summary(&current_summary_items) {
+        // TODO : logique inversée
+        if DailyGuard::needs_summary(&current_summary_items) {
+            info!("AI Summary has not been already generated for {}", date);
             return Ok(());
         }
 
@@ -65,6 +66,11 @@ impl MarkdownNotificationApplicationService {
             .await
             .unwrap();
 
+        info!("Summary saved for {}", date);
+
+        if !notification {
+            return Ok(());
+        }
         let target_users = self.notification_repository.get_all(true).await.unwrap();
 
         for user in target_users {

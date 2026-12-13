@@ -2,10 +2,13 @@ use crate::application::config::application_configuration::ApplicationConfigurat
 use crate::application::services::ai_application_service::AiApplicationService;
 use crate::application::services::markdown_notification_service::MarkdownNotificationApplicationService;
 use crate::domain::summary::model::Summary;
-use crate::domain::web::model::{HealthDto, MetadataDto, NewsletterDto, NewsletterShortDto};
+use crate::domain::web::model::{
+    GenerateSummaryRequestDto, GenerateSummaryResponseDto, GenerateSummaryResponseStatus,
+    HealthDto, MetadataDto, NewsletterDto, NewsletterShortDto,
+};
 use crate::ports::repository_i::SummaryRepository;
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use std::sync::Arc;
 
@@ -13,7 +16,7 @@ use std::sync::Arc;
 pub struct WebHandler {
     pub summary_repository: Arc<dyn SummaryRepository>,
     pub ai_service: AiApplicationService,
-    pub markdown_notification_application_service: MarkdownNotificationApplicationService,
+    pub markdown_service: MarkdownNotificationApplicationService,
 }
 
 impl WebHandler {
@@ -26,7 +29,7 @@ impl WebHandler {
                 .application_services
                 .ai_application_service
                 .clone(),
-            markdown_notification_application_service: application_configuration
+            markdown_service: application_configuration
                 .application_services
                 .markdown_notification_application_service
                 .clone(),
@@ -40,9 +43,47 @@ impl WebHandler {
 
     // Newsletter
     pub async fn generate_newsletter_summary(
-        State(_state): State<Self>,
-    ) -> (StatusCode, Json<Option<NewsletterDto>>) {
-        todo!("")
+        State(state): State<Self>,
+        Query(query): Query<GenerateSummaryRequestDto>,
+    ) -> (StatusCode, Json<Option<GenerateSummaryResponseDto>>) {
+        let date = query.date;
+
+        state
+            .ai_service
+            .process_day(date)
+            .await
+            .map_err(|err| {
+                (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(Some(GenerateSummaryResponseDto {
+                        status: GenerateSummaryResponseStatus::Ai,
+                        message: err.to_string(),
+                    })),
+                )
+            })
+            .unwrap();
+
+        state
+            .markdown_service
+            .process_day(date, false)
+            .await
+            .map_err(|err| {
+                (
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    Json(Some(GenerateSummaryResponseDto {
+                        status: GenerateSummaryResponseStatus::Markdown,
+                        message: err.to_string(),
+                    })),
+                )
+            })
+            .unwrap();
+        (
+            StatusCode::OK,
+            Json(Some(GenerateSummaryResponseDto {
+                status: GenerateSummaryResponseStatus::Generated,
+                message: format!("The summary for {} was generated", date).to_string(),
+            })),
+        )
     }
 
     pub async fn get_by_public_id(
