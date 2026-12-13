@@ -6,12 +6,9 @@ use crate::domain::notification::model::Notification;
 use crate::domain::rss::model::{Feed, FeedItem};
 use crate::domain::rss::value_objects::{FeedId, Guid};
 use crate::domain::summary::model::Summary;
-use crate::infrastructure::database::entities::SummaryEntity;
 use async_trait::async_trait;
 use chrono::NaiveDate;
-use sqlx::AssertSqlSafe;
 use std::fmt::Debug;
-use std::format;
 
 #[async_trait]
 pub trait FeedRepository: Send + Sync + Debug {
@@ -66,10 +63,8 @@ pub trait SummaryRepository: Send + Sync + Debug {
         markdown_content: &str,
         metadata: &SummaryMetadata,
     ) -> Result<Summary, sqlx::Error>;
-    async fn find_by_creation_date(
-        &self,
-        date: &NaiveDate,
-    ) -> Result<Option<SummaryEntity>, sqlx::Error>;
+    async fn find_by_creation_date(&self, date: &NaiveDate)
+    -> Result<Option<Summary>, sqlx::Error>;
     async fn find_by_public_id(&self, public_id: String) -> Result<Option<Summary>, sqlx::Error>;
     async fn find_latest(&self) -> Result<Option<Summary>, sqlx::Error>;
     async fn find_all(&self) -> Result<Vec<Summary>, sqlx::Error>;

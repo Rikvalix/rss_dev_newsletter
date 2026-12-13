@@ -1,4 +1,6 @@
-use crate::application::application_configuration::ApplicationConfiguration;
+use crate::application::config::application_configuration::ApplicationConfiguration;
+use crate::application::services::ai_application_service::AiApplicationService;
+use crate::application::services::markdown_notification_service::MarkdownNotificationApplicationService;
 use crate::domain::summary::model::Summary;
 use crate::domain::web::model::{HealthDto, MetadataDto, NewsletterDto, NewsletterShortDto};
 use crate::ports::repository_i::SummaryRepository;
@@ -10,6 +12,8 @@ use std::sync::Arc;
 #[derive(Debug, Clone)]
 pub struct WebHandler {
     pub summary_repository: Arc<dyn SummaryRepository>,
+    pub ai_service: AiApplicationService,
+    pub markdown_notification_application_service: MarkdownNotificationApplicationService,
 }
 
 impl WebHandler {
@@ -18,6 +22,14 @@ impl WebHandler {
             summary_repository: Arc::clone(
                 &application_configuration.repositories.summary_repository,
             ),
+            ai_service: application_configuration
+                .application_services
+                .ai_application_service
+                .clone(),
+            markdown_notification_application_service: application_configuration
+                .application_services
+                .markdown_notification_application_service
+                .clone(),
         }
     }
     pub async fn health_status() -> (StatusCode, Json<HealthDto>) {
@@ -28,7 +40,7 @@ impl WebHandler {
 
     // Newsletter
     pub async fn generate_newsletter_summary(
-        State(state): State<Self>,
+        State(_state): State<Self>,
     ) -> (StatusCode, Json<Option<NewsletterDto>>) {
         todo!("")
     }

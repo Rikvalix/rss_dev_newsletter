@@ -11,7 +11,7 @@ use chrono::NaiveDate;
 use log::{error, info};
 use std::sync::Arc;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AiApplicationService {
     ai_client: MistralAdapter,
     ai_classification_repository: Arc<dyn AiClassificationRepository>,

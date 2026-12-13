@@ -10,7 +10,7 @@ use chrono::NaiveDate;
 use log::error;
 use std::sync::Arc;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct MarkdownNotificationApplicationService {
     ai_summary_repository: Arc<dyn AiSummaryRepository>,
     notification_repository: Arc<dyn NotificationRepository>,
