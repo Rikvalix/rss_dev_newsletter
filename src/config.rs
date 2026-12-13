@@ -41,6 +41,12 @@ pub struct AiProperties {
     pub enable: bool,
     pub cron_string: String,
     pub mistral: MistralProperties,
+    pub classification_prompt_filename: String,
+    pub summary_prompt_filename: String,
+    pub classification_json_output_schema_filename: String,
+    pub summary_json_output_schema_filename: String,
+    pub reasoning_effort: String,
+    pub max_tokens: u32,
 }
 
 #[derive(Debug, Deserialize)]
