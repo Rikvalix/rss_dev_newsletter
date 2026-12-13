@@ -1,38 +1,38 @@
 use crate::domain::database::model::{AiSummaryWithFeedItems, SummaryMetadata};
 use crate::infrastructure::ai::error::AiError;
-use crate::infrastructure::database::repository::ai_summary_repository::AiSummaryRepository;
-use crate::infrastructure::database::repository::feed_item_repository::FeedItemRepository;
-use crate::infrastructure::database::repository::notification_repository::NotificationRepository;
-use crate::infrastructure::database::repository::summary_repository::SummaryRepository;
 use crate::infrastructure::markdown_generator::generator::summary_generator;
 use crate::infrastructure::notification::discord::DiscordAdapter;
 use crate::ports::notification_i::NotificationI;
+use crate::ports::repository_i::{
+    AiSummaryRepository, FeedItemRepository, NotificationRepository, SummaryRepository,
+};
 use chrono::Utc;
 use log::error;
 use std::error::Error;
+use std::sync::Arc;
 
 #[derive(Debug)]
 pub struct MarkdownNotificationProcessor {
-    pub ai_summary_repository: AiSummaryRepository,
-    pub feed_item_repository: FeedItemRepository,
-    pub notification_repository: NotificationRepository,
-    pub summary_repository: SummaryRepository,
+    pub ai_summary_repository: Arc<dyn AiSummaryRepository>,
+    pub feed_item_repository: Arc<dyn FeedItemRepository>,
+    pub notification_repository: Arc<dyn NotificationRepository>,
+    pub summary_repository: Arc<dyn SummaryRepository>,
     pub website: String,
 }
 
 impl MarkdownNotificationProcessor {
     pub fn new(
-        ai_summary_repository: &AiSummaryRepository,
-        feed_item_repository: &FeedItemRepository,
-        notification_repository: &NotificationRepository,
-        summary_repository: &SummaryRepository,
+        ai_summary_repository: Arc<dyn AiSummaryRepository>,
+        feed_item_repository: Arc<dyn FeedItemRepository>,
+        notification_repository: Arc<dyn NotificationRepository>,
+        summary_repository: Arc<dyn SummaryRepository>,
         website: &str,
     ) -> Result<Self, Box<dyn Error>> {
         Ok(Self {
-            ai_summary_repository: ai_summary_repository.clone(),
-            feed_item_repository: feed_item_repository.clone(),
-            notification_repository: notification_repository.clone(),
-            summary_repository: summary_repository.clone(),
+            ai_summary_repository,
+            feed_item_repository,
+            notification_repository,
+            summary_repository,
             website: website.to_owned(),
         })
     }
@@ -77,7 +77,7 @@ impl MarkdownNotificationProcessor {
             let discord = DiscordAdapter::new(&user.url);
             discord
                 .unwrap()
-                .send_summary(&current_date, &user.target_user, &self.website) //&format!("{}/{}",self.website,markdown_entity.public_id)
+                .send_summary(&current_date, &user.target_user, &self.website)
                 .await?;
         }
         Ok(())

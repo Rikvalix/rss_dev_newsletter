@@ -25,6 +25,7 @@ markdown-gen = "1.2.1"
 axum = "0.8.9"
 tracing-subscriber = { version = "0.3.23", features = ["local-time"] }
 tokio-cron-scheduler = { version = "0.15.1" }
+async-trait = "0.1.89"
 
 [dev-dependencies]
 httpmock = "0.9.0"

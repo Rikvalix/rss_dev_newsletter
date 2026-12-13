@@ -1,4 +1,4 @@
-use crate::domain::application::model::ApplicationConfiguration;
+use crate::application::application_configuration::ApplicationConfiguration;
 use crate::infrastructure::web::handler::WebHandler;
 use axum::Router;
 use axum::routing::get;

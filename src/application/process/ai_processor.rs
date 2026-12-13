@@ -1,34 +1,35 @@
 use crate::domain::database::model::{AiClassificationEntity, AiSummaryWithFeedItems};
 use crate::infrastructure::ai::error::AiError;
 use crate::infrastructure::ai::mistral::MistralAdapter;
-use crate::infrastructure::database::repository::ai_classification_repository::AiClassificationRepository;
-use crate::infrastructure::database::repository::ai_summary_repository::AiSummaryRepository;
-use crate::infrastructure::database::repository::feed_item_repository::FeedItemRepository;
 use crate::ports::ai_i::AiI;
+use crate::ports::repository_i::{
+    AiClassificationRepository, AiSummaryRepository, FeedItemRepository,
+};
 use chrono::{NaiveDate, Utc};
 use log::{error, info};
 use std::error::Error;
+use std::sync::Arc;
 
 #[derive(Debug)]
 pub struct AiProcessor {
     pub ai_client: MistralAdapter,
-    pub ai_classification_repository: AiClassificationRepository,
-    pub ai_summary_repository: AiSummaryRepository,
-    pub feed_item_repository: FeedItemRepository,
+    pub ai_classification_repository: Arc<dyn AiClassificationRepository>,
+    pub ai_summary_repository: Arc<dyn AiSummaryRepository>,
+    pub feed_item_repository: Arc<dyn FeedItemRepository>,
 }
 
 impl AiProcessor {
     pub fn new(
         ai_client: MistralAdapter,
-        ai_classification_repository: &AiClassificationRepository,
-        ai_summary_repository: &AiSummaryRepository,
-        feed_item_repository: &FeedItemRepository,
+        ai_classification_repository: Arc<dyn AiClassificationRepository>,
+        ai_summary_repository: Arc<dyn AiSummaryRepository>,
+        feed_item_repository: Arc<dyn FeedItemRepository>,
     ) -> Result<Self, Box<dyn Error>> {
         Ok(AiProcessor {
             ai_client,
-            ai_classification_repository: ai_classification_repository.clone(),
-            ai_summary_repository: ai_summary_repository.clone(),
-            feed_item_repository: feed_item_repository.clone(),
+            ai_classification_repository,
+            ai_summary_repository,
+            feed_item_repository,
         })
     }
 

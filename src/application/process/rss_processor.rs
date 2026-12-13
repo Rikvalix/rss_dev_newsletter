@@ -1,27 +1,27 @@
 use crate::domain::database::model::FeedEntity;
-use crate::infrastructure::database::repository::feed_item_repository::FeedItemRepository;
-use crate::infrastructure::database::repository::feed_repository::FeedRepository;
 use crate::infrastructure::rss::feed_item_mapper::map_channel_item;
 use crate::infrastructure::rss::rss_client::RssAdapter;
+use crate::ports::repository_i::{FeedItemRepository, FeedRepository};
 use log::warn;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct RssProcessor {
     client: RssAdapter,
-    feed_item_repository: FeedItemRepository,
-    feed_repository: FeedRepository,
+    feed_item_repository: Arc<dyn FeedItemRepository>,
+    feed_repository: Arc<dyn FeedRepository>,
 }
 
 impl RssProcessor {
     pub fn new(
         rss_adapter: &RssAdapter,
-        feed_item_repository: &FeedItemRepository,
-        feed_repository: &FeedRepository,
+        feed_item_repository: Arc<dyn FeedItemRepository>,
+        feed_repository: Arc<dyn FeedRepository>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         Ok(RssProcessor {
             client: rss_adapter.clone(),
-            feed_item_repository: feed_item_repository.clone(),
-            feed_repository: feed_repository.clone(),
+            feed_item_repository,
+            feed_repository,
         })
     }
     pub async fn process(&self) -> Result<(), Box<dyn std::error::Error>> {

@@ -1,7 +1,7 @@
+use crate::application::application_configuration::ApplicationConfiguration;
 use crate::application::process::ai_processor::AiProcessor;
 use crate::application::process::markdown_notification_process::MarkdownNotificationProcessor;
 use crate::application::process::rss_processor::RssProcessor;
-use crate::domain::application::model::ApplicationConfiguration;
 use crate::infrastructure::ai::mistral::MistralAdapter;
 use crate::infrastructure::rss::rss_client::RssAdapter;
 use crate::ports::ai_i::AiI;
@@ -17,8 +17,8 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
     let rss_processor = Arc::new(
         RssProcessor::new(
             &RssAdapter::new(),
-            &repository_handler.feed_item_repository,
-            &repository_handler.feed_repository,
+            Arc::clone(&repository_handler.feed_item_repository),
+            Arc::clone(&repository_handler.feed_repository),
         )
         .unwrap_or_else(|err| {
             error!("Fail to init RSS processor: {err}");
@@ -35,9 +35,9 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
     let ai_processor = Arc::new(
         AiProcessor::new(
             ai_client,
-            &repository_handler.ai_classification_repository,
-            &repository_handler.ai_summary_repository,
-            &repository_handler.feed_item_repository,
+            Arc::clone(&repository_handler.ai_classification_repository),
+            Arc::clone(&repository_handler.ai_summary_repository),
+            Arc::clone(&repository_handler.feed_item_repository),
         )
         .unwrap_or_else(|err| {
             error!("Fail to init AI processor: {err}");
@@ -47,10 +47,10 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
 
     let markdown_notification_processor = Arc::new(
         MarkdownNotificationProcessor::new(
-            &repository_handler.ai_summary_repository,
-            &repository_handler.feed_item_repository,
-            &repository_handler.notification_repository,
-            &repository_handler.summary_repository,
+            Arc::clone(&repository_handler.ai_summary_repository),
+            Arc::clone(&repository_handler.feed_item_repository),
+            Arc::clone(&repository_handler.notification_repository),
+            Arc::clone(&repository_handler.summary_repository),
             &application_configuration
                 .config
                 .notification
