@@ -1,9 +1,9 @@
 use crate::domain::ai::model::AiSummaryResponse;
-use crate::domain::database::model::FeedItemEntity;
+use crate::domain::rss::model::FeedItem;
 use markdown_gen::markdown::{AsMarkdown, Link, Markdown};
 use regex::Regex;
 
-pub fn summary_generator(summary: &AiSummaryResponse, feeds: &[FeedItemEntity]) -> String {
+pub fn summary_generator(summary: &AiSummaryResponse, feeds: &[FeedItem]) -> String {
     let mut buffer = Vec::new();
     let mut md = Markdown::new(&mut buffer);
 
@@ -22,14 +22,13 @@ pub fn summary_generator(summary: &AiSummaryResponse, feeds: &[FeedItemEntity]) 
             re_articles.replace_all(section.content.as_str(), |caps: &regex::Captures| {
                 let article_id_str = &caps[1];
 
-                // Convert id in to number and find it in feeds items collections
-                let is_match = |f: &&FeedItemEntity| match article_id_str.parse::<i64>() {
-                    Ok(id_num) => f.id == id_num,
+                let is_match = |f: &&FeedItem| match article_id_str.parse::<i64>() {
+                    Ok(id_num) => f.id.map(|id| id.0) == Some(id_num),
                     Err(_) => false,
                 };
 
                 if let Some(feed) = feeds.iter().find(|f| is_match(f)) {
-                    format!("[lien]({})", feed.url.clone().unwrap())
+                    format!("[lien]({})", feed.url)
                 } else {
                     "*article indisponible*".to_string()
                 }
@@ -39,9 +38,9 @@ pub fn summary_generator(summary: &AiSummaryResponse, feeds: &[FeedItemEntity]) 
         md.write(new_content.into_owned().as_str()).unwrap();
 
         section.source_ids.iter().for_each(|id| {
-            let link = feeds.iter().find(|f| f.id == *id);
+            let link = feeds.iter().find(|f| f.id.map(|i| i.0) == Some(*id));
             if let Some(item) = link {
-                md.write(Link::new(item.url.clone().unwrap().as_str()).append(item.title.as_str()))
+                md.write(Link::new(item.url.as_str()).append(item.title.as_str()))
                     .unwrap();
                 md.write("\n").unwrap();
             }

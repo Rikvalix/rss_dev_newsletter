@@ -1,5 +1,6 @@
-use crate::domain::database::model::{AiSummaryWithFeedItems, SummaryMetadata};
-use crate::infrastructure::ai::error::AiError;
+use crate::domain::ai::errors::AiError;
+use crate::domain::ai::model::AiSummaryWithItems;
+use crate::domain::database::model::SummaryMetadata;
 use crate::infrastructure::markdown_generator::generator::summary_generator;
 use crate::infrastructure::notification::discord::DiscordAdapter;
 use crate::ports::notification_i::NotificationI;
@@ -40,7 +41,7 @@ impl MarkdownNotificationProcessor {
     pub async fn process(&self) -> Result<(), AiError> {
         let current_date = Utc::now().naive_utc().date();
 
-        let current_summary_items: Option<AiSummaryWithFeedItems> = self
+        let current_summary_items: Option<AiSummaryWithItems> = self
             .ai_summary_repository
             .get_by_creation_date_with_feed_items(&current_date)
             .await
@@ -53,16 +54,16 @@ impl MarkdownNotificationProcessor {
             return Ok(());
         }
 
-        let current_summary_items: AiSummaryWithFeedItems = current_summary_items.unwrap();
+        let current_summary_items: AiSummaryWithItems = current_summary_items.unwrap();
 
         let markdown_gen = summary_generator(
-            &current_summary_items.ai_summary.content,
+            &current_summary_items.summary.content,
             &current_summary_items.feed_items,
         );
 
         self.summary_repository
             .save(
-                &current_summary_items.ai_summary,
+                &current_summary_items.summary,
                 &markdown_gen,
                 &SummaryMetadata {
                     model: Some("mistral-small-latest".to_string()),

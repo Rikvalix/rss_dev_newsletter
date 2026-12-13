@@ -1,4 +1,6 @@
 use crate::domain::rss::errors::{FeedError, FeedItemError};
+use crate::domain::rss::value_objects::{FeedId, FeedItemId};
+use chrono::{DateTime, Utc};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -6,12 +8,15 @@ use std::fmt;
 use std::fmt::Formatter;
 use strum_macros::EnumString;
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct Feed {
+    pub id: Option<FeedId>,
     pub title: String,
     pub url: String,
     pub feed_type: Type,
     pub is_active: bool,
+    pub created_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<DateTime<Utc>>,
 }
 
 impl Feed {
@@ -23,10 +28,13 @@ impl Feed {
             return Err(FeedError::EmptyUrl);
         }
         Ok(Feed {
+            id: None,
             title,
             url,
             feed_type,
             is_active: true,
+            created_at: None,
+            updated_at: None,
         })
     }
 
@@ -43,14 +51,17 @@ impl Feed {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct FeedItem {
-    pub feed_id: Option<u32>,
+    pub id: Option<FeedItemId>,
+    pub feed_id: Option<FeedId>,
     pub guid: String,
     pub url: String,
     pub title: String,
     pub description: String,
     pub content: String,
+    pub created_at: Option<DateTime<Utc>>,
+    pub updated_at: Option<DateTime<Utc>>,
 }
 
 impl FeedItem {
@@ -81,12 +92,15 @@ impl FeedItem {
         }
 
         Ok(FeedItem {
+            id: None,
             feed_id: None,
             guid,
             url: link.unwrap_or(detected_url),
             title,
             description: description.unwrap_or_default(),
             content: content.unwrap_or_default(),
+            created_at: None,
+            updated_at: None,
         })
     }
 }
