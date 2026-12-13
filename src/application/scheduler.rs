@@ -1,7 +1,10 @@
+use crate::application::application_configuration::ApplicationConfiguration;
 use crate::application::process::ai_processor::AiProcessor;
 use crate::application::process::markdown_notification_process::MarkdownNotificationProcessor;
 use crate::application::process::rss_processor::RssProcessor;
-use crate::domain::application::model::ApplicationConfiguration;
+use crate::application::services::ai_application_service::AiApplicationService;
+use crate::application::services::markdown_notification_service::MarkdownNotificationApplicationService;
+use crate::application::services::rss_application_service::RssApplicationService;
 use crate::infrastructure::ai::mistral::MistralAdapter;
 use crate::infrastructure::rss::rss_client::RssAdapter;
 use crate::ports::ai_i::AiI;
@@ -14,17 +17,14 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
 
     let repository_handler = &application_configuration.repositories;
 
-    let rss_processor = Arc::new(
-        RssProcessor::new(
-            &RssAdapter::new(),
-            &repository_handler.feed_item_repository,
-            &repository_handler.feed_repository,
-        )
-        .unwrap_or_else(|err| {
-            error!("Fail to init RSS processor: {err}");
-            std::process::exit(1);
-        }),
-    );
+    let rss_processor = Arc::new({
+        let app_service = Arc::new(RssApplicationService::new(
+            RssAdapter::new(),
+            Arc::clone(&repository_handler.feed_item_repository),
+            Arc::clone(&repository_handler.feed_repository),
+        ));
+        RssProcessor::new(app_service)
+    });
 
     let ai_client =
         MistralAdapter::new(&application_configuration.config.ai).unwrap_or_else(|err| {
@@ -32,35 +32,28 @@ pub async fn init_scheduled_task(application_configuration: &ApplicationConfigur
             std::process::exit(1);
         });
 
-    let ai_processor = Arc::new(
-        AiProcessor::new(
+    let ai_processor = Arc::new({
+        let app_service = Arc::new(AiApplicationService::new(
             ai_client,
-            &repository_handler.ai_classification_repository,
-            &repository_handler.ai_summary_repository,
-            &repository_handler.feed_item_repository,
-        )
-        .unwrap_or_else(|err| {
-            error!("Fail to init AI processor: {err}");
-            std::process::exit(1);
-        }),
-    );
+            Arc::clone(&repository_handler.ai_classification_repository),
+            Arc::clone(&repository_handler.ai_summary_repository),
+            Arc::clone(&repository_handler.feed_item_repository),
+        ));
+        AiProcessor::new(app_service)
+    });
 
-    let markdown_notification_processor = Arc::new(
-        MarkdownNotificationProcessor::new(
-            &repository_handler.ai_summary_repository,
-            &repository_handler.feed_item_repository,
-            &repository_handler.notification_repository,
-            &repository_handler.summary_repository,
+    let markdown_notification_processor = Arc::new({
+        let app_service = Arc::new(MarkdownNotificationApplicationService::new(
+            Arc::clone(&repository_handler.ai_summary_repository),
+            Arc::clone(&repository_handler.notification_repository),
+            Arc::clone(&repository_handler.summary_repository),
             &application_configuration
                 .config
                 .notification
                 .website_newsletter,
-        )
-        .unwrap_or_else(|err| {
-            error!("Fail to init Markdown / Notification processor: {err}");
-            std::process::exit(1);
-        }),
-    );
+        ));
+        MarkdownNotificationProcessor::new(app_service)
+    });
 
     // RSS processor
     if application_configuration.config.rss.enable {
