@@ -1,20 +1,17 @@
+use async_trait::async_trait;
 use chrono::NaiveDate;
+use std::fmt::Debug;
 
-/// Notification trait to share status, summary
-pub trait NotificationI {
-    /// Send message
-    ///
-    /// # Arguments
-    ///
-    /// * `date`: NaiveDate
-    /// * `user`: String
-    /// * `url_website`: String
-    ///
-    /// returns: impl Future<Output=Result<(), Error>>
-    fn send_summary(
+#[async_trait]
+pub trait NotificationI: Send + Sync {
+    async fn send_summary(
         &self,
         date: &NaiveDate,
         user: &str,
         url_website: &str,
-    ) -> impl Future<Output = Result<(), reqwest::Error>>;
+    ) -> Result<(), reqwest::Error>;
+}
+
+pub trait NotificationAdapterFactory: Send + Sync + Debug {
+    fn create(&self, webhook_url: &str) -> Box<dyn NotificationI>;
 }
