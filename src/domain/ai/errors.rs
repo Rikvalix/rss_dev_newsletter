@@ -44,3 +44,11 @@ impl From<reqwest::Error> for AiError {
         }
     }
 }
+
+impl From<sqlx::Error> for AiError {
+    fn from(err: sqlx::Error) -> Self {
+        AiError {
+            message: format!("{}", err),
+        }
+    }
+}

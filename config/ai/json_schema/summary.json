@@ -1,0 +1,46 @@
+{
+  "type": "object",
+  "required": [
+    "global_title",
+    "introduction",
+    "sections"
+  ],
+  "properties": {
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "sub_title",
+          "source_ids",
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "description": "A clear and analytical summary of the articles on this topic"
+          },
+          "sub_title": {
+            "type": "string",
+            "description": "Thematic title"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "<id_exact_1>,<id_exact_2>]"
+          }
+        }
+      }
+    },
+    "global_title": {
+      "type": "string",
+      "description": "A striking headline that sums up the main theme of the articles"
+    },
+    "introduction": {
+      "type": "string",
+      "description": "A short introductory sentence (max. 30 words) setting out the overall context"
+    }
+  }
+}

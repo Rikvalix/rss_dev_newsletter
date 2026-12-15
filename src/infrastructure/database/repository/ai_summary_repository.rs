@@ -2,12 +2,14 @@ use crate::domain::ai::model::{AiSummary, AiSummaryResponse, AiSummaryWithItems}
 use crate::infrastructure::database::entities::{
     AiSummaryEntity, AiSummaryWithFeedItems, FeedItemEntity,
 };
-use crate::infrastructure::database::mappers::ai_summary_with_items_to_domain;
+use crate::infrastructure::database::mappers::{
+    ai_summary_to_domain, ai_summary_with_items_to_domain,
+};
 use crate::ports::repository_i::AiSummaryRepository;
 use async_trait::async_trait;
 use chrono::NaiveDate;
-use sqlx::PgPool;
 use sqlx::types::Json;
+use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
 pub struct PostgresAiSummaryRepository {
@@ -15,6 +17,10 @@ pub struct PostgresAiSummaryRepository {
 }
 
 impl PostgresAiSummaryRepository {
+    const FIELDS: &str = "id::bigint, ai_classification_id::bigint, content::json,target_day::date, created_at, updated_at";
+    const FEED_ITEM_FIELDS: &str =
+        "id::bigint, feed_id::bigint, guid, url, title, content, created_at, updated_at";
+
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
@@ -25,30 +31,32 @@ impl AiSummaryRepository for PostgresAiSummaryRepository {
     async fn save(
         &self,
         summary: &AiSummaryResponse,
+        target_day: NaiveDate,
         ai_classification_id: &i64,
     ) -> Result<AiSummary, sqlx::Error> {
-        let entity = sqlx::query_as::<_, AiSummaryEntity>(
-            r#"
-                    INSERT INTO ai_summary(content,ai_classification_id)
-                    VALUES ($1, $2)
-                     RETURNING id::bigint,ai_classification_id::bigint, content::json, created_at, updated_at
-                "#,
-        )
-        .bind(Json(summary))
-        .bind(ai_classification_id)
-        .fetch_one(&self.pool)
-        .await?;
+        let sql = format!(
+            "INSERT INTO ai_summary(content, ai_classification_id,target_day) VALUES ($1, $2,$3) RETURNING {}",
+            Self::FIELDS
+        );
+        let entity = sqlx::query_as::<_, AiSummaryEntity>(AssertSqlSafe(sql))
+            .bind(Json(summary))
+            .bind(ai_classification_id)
+            .bind(target_day)
+            .fetch_one(&self.pool)
+            .await?;
 
-        Ok(crate::infrastructure::database::mappers::ai_summary_to_domain(entity))
+        Ok(ai_summary_to_domain(entity))
     }
 
-    async fn get_by_creation_date_with_feed_items(
+    async fn get_by_target_day_with_feed_items(
         &self,
         date: &NaiveDate,
     ) -> Result<Option<AiSummaryWithItems>, sqlx::Error> {
-        let ai_summary = sqlx::query_as::<_, AiSummaryEntity>(r#"
-            SELECT id::bigint,ai_classification_id::bigint, content::json, created_at, updated_at FROM AI_SUMMARY ac WHERE DATE(ac.created_at) = $1
-        "#)
+        let sql = format!(
+            "SELECT {} FROM AI_SUMMARY ac WHERE DATE(ac.target_day) = $1",
+            Self::FIELDS
+        );
+        let ai_summary = sqlx::query_as::<_, AiSummaryEntity>(AssertSqlSafe(sql))
             .bind(date)
             .fetch_optional(&self.pool)
             .await?;
@@ -57,16 +65,14 @@ impl AiSummaryRepository for PostgresAiSummaryRepository {
             return Ok(None);
         };
 
-        let feed_items: Vec<FeedItemEntity> = sqlx::query_as::<_, FeedItemEntity>(
-            r#"
-            SELECT id::bigint, feed_id::bigint,guid,url,title,content, updated_at FROM feed_items  fi
-                inner join ai_classification_feed_items acfi on acfi.feed_item_id = fi.id
-                where acfi.ai_classification_id = $1
-            "#,
-        )
-        .bind(ai_summary.ai_classification_id)
-        .fetch_all(&self.pool)
-        .await?;
+        let sql = format!(
+            "SELECT {} FROM feed_items fi INNER JOIN ai_classification_feed_items acfi ON acfi.feed_item_id = fi.id WHERE acfi.ai_classification_id = $1",
+            Self::FEED_ITEM_FIELDS
+        );
+        let feed_items = sqlx::query_as::<_, FeedItemEntity>(AssertSqlSafe(sql))
+            .bind(ai_summary.ai_classification_id)
+            .fetch_all(&self.pool)
+            .await?;
 
         Ok(Some(ai_summary_with_items_to_domain(
             AiSummaryWithFeedItems {

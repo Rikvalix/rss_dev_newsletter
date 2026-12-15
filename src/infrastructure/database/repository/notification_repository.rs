@@ -3,7 +3,7 @@ use crate::infrastructure::database::entities::NotificationEntity;
 use crate::infrastructure::database::mappers::notification_to_domain;
 use crate::ports::repository_i::NotificationRepository;
 use async_trait::async_trait;
-use sqlx::PgPool;
+use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
 pub struct PostgresNotificationRepository {
@@ -11,6 +11,8 @@ pub struct PostgresNotificationRepository {
 }
 
 impl PostgresNotificationRepository {
+    const FIELDS: &str = "id::bigint, target, url, target_user, active, created_at, updated_at";
+
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
@@ -19,9 +21,11 @@ impl PostgresNotificationRepository {
 #[async_trait]
 impl NotificationRepository for PostgresNotificationRepository {
     async fn get_all(&self, active: bool) -> Result<Vec<Notification>, sqlx::Error> {
-        let rows = sqlx::query_as::<_, NotificationEntity>("
-                SELECT id::bigint,target,url,target_user,active,created_at,updated_at FROM Notification
-                WHERE active = $1")
+        let sql = format!(
+            "SELECT {} FROM Notification WHERE active = $1",
+            Self::FIELDS
+        );
+        let rows = sqlx::query_as::<_, NotificationEntity>(AssertSqlSafe(sql))
             .bind(active)
             .fetch_all(&self.pool)
             .await?;

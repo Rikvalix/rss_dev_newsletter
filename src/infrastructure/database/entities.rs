@@ -28,6 +28,7 @@ pub struct FeedItemEntity {
 pub struct AiClassificationEntity {
     pub id: i64,
     pub content: Json<AiClassificationResponse>,
+    pub target_day: chrono::NaiveDate,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
@@ -37,6 +38,7 @@ pub struct AiSummaryEntity {
     pub id: i64,
     pub ai_classification_id: i64,
     pub content: Json<AiSummaryResponse>,
+    pub target_day: chrono::NaiveDate,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }
@@ -66,6 +68,7 @@ pub struct SummaryEntity {
     pub title: String,
     pub content: String,
     pub metadata: Json<SummaryMetadata>,
+    pub target_day: chrono::NaiveDate,
     pub created_at: chrono::DateTime<chrono::Utc>,
     pub updated_at: chrono::DateTime<chrono::Utc>,
 }

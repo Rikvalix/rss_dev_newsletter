@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "title": "SimpleResponse",
+  "required": [
+    "important_articles"
+  ],
+  "properties": {
+    "important_articles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "Article identifier"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Short justification for selecting the article"
+          }
+        }
+      },
+      "maxItems": 10,
+      "minItems": 2,
+      "description": "Articles selected by the agent as important"
+    }
+  }
+}

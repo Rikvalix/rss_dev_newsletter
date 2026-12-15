@@ -1,4 +1,4 @@
-use crate::application::application_configuration::ApplicationConfiguration;
+use crate::application::config::application_configuration::ApplicationConfiguration;
 use crate::infrastructure::web::router::get_router;
 use log::info;
 

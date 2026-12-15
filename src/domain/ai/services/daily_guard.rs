@@ -39,6 +39,7 @@ mod tests {
             content: crate::domain::ai::model::AiClassificationResponse {
                 important_articles: vec![],
             },
+            target_day: Default::default(),
             created_at: Default::default(),
             updated_at: Default::default(),
         });
@@ -65,6 +66,7 @@ mod tests {
                     introduction: String::new(),
                     sections: vec![],
                 },
+                target_day: Default::default(),
                 created_at: Default::default(),
                 updated_at: Default::default(),
             },
@@ -98,6 +100,7 @@ mod tests {
             content: crate::domain::ai::model::AiClassificationResponse {
                 important_articles: vec![],
             },
+            target_day: Default::default(),
             created_at: Default::default(),
             updated_at: Default::default(),
         });

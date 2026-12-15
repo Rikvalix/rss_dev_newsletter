@@ -11,7 +11,7 @@ use chrono::NaiveDate;
 use log::{error, info};
 use std::sync::Arc;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct AiApplicationService {
     ai_client: MistralAdapter,
     ai_classification_repository: Arc<dyn AiClassificationRepository>,
@@ -35,9 +35,21 @@ impl AiApplicationService {
     }
 
     pub async fn process_day(&self, date: NaiveDate) -> Result<(), AiError> {
+        let summary = self
+            .ai_summary_repository
+            .get_by_target_day_with_feed_items(&date)
+            .await
+            .map_err(|err| {
+                error!(
+                    "Fail to check if summary has been generated for {} : {}",
+                    &date, err
+                )
+            })
+            .unwrap();
+
         let classification = self
             .ai_classification_repository
-            .get_by_creation_date(&date)
+            .get_by_target_day(&date)
             .await
             .map_err(|err| {
                 error!(
@@ -53,22 +65,10 @@ impl AiApplicationService {
             info!("AI classification has been already proceed");
         }
 
-        let summary = self
-            .ai_summary_repository
-            .get_by_creation_date_with_feed_items(&date)
-            .await
-            .map_err(|err| {
-                error!(
-                    "Fail to check if summary has been generated for {} : {}",
-                    &date, err
-                )
-            })
-            .unwrap();
-
         if DailyGuard::needs_summary(&summary) {
             self.process_summary(&date).await?;
         } else {
-            info!("AI summary has been already proceed")
+            info!("AI summary has been already proceed");
         }
         Ok(())
     }
@@ -110,12 +110,18 @@ impl AiApplicationService {
             &today_feeds,
         );
 
-        self.ai_classification_repository
-            .save(&classified_items, &selected_items_id)
+        let classification = self
+            .ai_classification_repository
+            .save(&classified_items, *date, &selected_items_id)
             .await
             .map_err(|err| AiError {
                 message: format!("Failed to save classification: {}", err),
             })?;
+
+        info!(
+            "Saved classification for date {} with id {}",
+            date, classification.id
+        );
 
         Ok(())
     }
@@ -123,7 +129,7 @@ impl AiApplicationService {
     async fn process_summary(&self, date: &NaiveDate) -> Result<(), AiError> {
         let classification_opt: Option<AiClassification> = self
             .ai_classification_repository
-            .get_by_creation_date(date)
+            .get_by_target_day(date)
             .await
             .map_err(|err| {
                 error!(
@@ -139,7 +145,7 @@ impl AiApplicationService {
 
         let classified_entity = classification_opt.unwrap();
 
-        let summary = self
+        let summary_generated = self
             .ai_client
             .generate_summary(&classified_entity.content.important_articles)
             .await
@@ -150,12 +156,15 @@ impl AiApplicationService {
                 }
             })?;
 
-        self.ai_summary_repository
-            .save(&summary, &classified_entity.id)
+        let ai_summary = self
+            .ai_summary_repository
+            .save(&summary_generated, *date, &classified_entity.id)
             .await
             .map_err(|err| AiError {
                 message: format!("Failed to save summary: {}", err),
             })?;
+
+        info!("Saved summary for date {} with id {}", date, ai_summary.id);
 
         Ok(())
     }

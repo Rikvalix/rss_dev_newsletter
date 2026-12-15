@@ -3,7 +3,7 @@ use crate::infrastructure::database::entities::FeedEntity;
 use crate::infrastructure::database::mappers::feed_to_domain;
 use crate::ports::repository_i::FeedRepository;
 use async_trait::async_trait;
-use sqlx::PgPool;
+use sqlx::{AssertSqlSafe, PgPool};
 
 #[derive(Clone, Debug)]
 pub struct PostgresFeedRepository {
@@ -11,6 +11,8 @@ pub struct PostgresFeedRepository {
 }
 
 impl PostgresFeedRepository {
+    const FIELDS: &str = "id::bigint, title, url, feed_type, is_active, created_at, updated_at";
+
     pub fn new(pool: &PgPool) -> Self {
         Self { pool: pool.clone() }
     }
@@ -23,25 +25,27 @@ impl FeedRepository for PostgresFeedRepository {
             return Ok(existing);
         }
 
-        let saved = sqlx::query_as::<_, FeedEntity>(
-            r#"
-            insert into FEEDS (title, url, feed_type, is_active)
-            VALUES($1,$2,$3,$4)
-            RETURNING id::bigint, title, url, feed_type, is_active, updated_at,created_at
-            "#,
-        )
-        .bind(&feed.title)
-        .bind(&feed.url)
-        .bind(feed.feed_type.to_string())
-        .bind(feed.is_active)
-        .fetch_one(&self.pool)
-        .await?;
+        let sql = format!(
+            "INSERT INTO FEEDS (title, url, feed_type, is_active) VALUES ($1, $2, $3, $4) RETURNING {}",
+            Self::FIELDS
+        );
+        let saved = sqlx::query_as::<_, FeedEntity>(AssertSqlSafe(sql))
+            .bind(&feed.title)
+            .bind(&feed.url)
+            .bind(feed.feed_type.to_string())
+            .bind(feed.is_active)
+            .fetch_one(&self.pool)
+            .await?;
 
         Ok(feed_to_domain(saved))
     }
 
     async fn find_all(&self, is_active: bool) -> Result<Vec<Feed>, sqlx::Error> {
-        let rows = sqlx::query_as::<_, FeedEntity>("SELECT id::bigint, title, url, feed_type, is_active,created_at, updated_at FROM FEEDS f WHERE f.is_active = $1")
+        let sql = format!(
+            "SELECT {} FROM FEEDS f WHERE f.is_active = $1",
+            Self::FIELDS
+        );
+        let rows = sqlx::query_as::<_, FeedEntity>(AssertSqlSafe(sql))
             .bind(is_active)
             .fetch_all(&self.pool)
             .await?;
@@ -50,7 +54,8 @@ impl FeedRepository for PostgresFeedRepository {
     }
 
     async fn find_by_title(&self, title: &str) -> Result<Option<Feed>, sqlx::Error> {
-        let row = sqlx::query_as::<_, FeedEntity>("select id::bigint, title, url, feed_type, is_active, created_at, updated_at from feeds where title = $1")
+        let sql = format!("SELECT {} FROM feeds WHERE title = $1", Self::FIELDS);
+        let row = sqlx::query_as::<_, FeedEntity>(AssertSqlSafe(sql))
             .bind(title)
             .fetch_optional(&self.pool)
             .await?;

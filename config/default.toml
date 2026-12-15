@@ -5,14 +5,20 @@ port = 8080
 enable = true
 cron_string="0 30 21 * * *"
 
+classification_prompt_filename="classification.md"
+summary_prompt_filename="summary.md"
+classification_json_output_schema_filename="classification.json"
+summary_json_output_schema_filename="summary.json"
+
+reasoning_effort="medium"
+max_tokens=8192
+
 [ai.mistral]
 api_key = ""
 endpoint = "https://api.mistral.ai/v1"
 max_retries = 5
 timeout = 120
-model = "mistral-small-latest"
-classification_agent_id=""
-summary_agent_id=""
+model = "mistral-large-latest"
 
 [notification]
 enable = true

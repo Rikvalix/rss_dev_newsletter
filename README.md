@@ -30,7 +30,10 @@ This is my first Rust project and is currently in development.
 
 ### Installation
 
-Rename the configuration file from `default-template.toml` to `default.toml`.
+1. Clone the repository
+2. Install dependencies with `cargo build`
+3. Configure the application by editing the `default.toml` file
+4. Run the application with `cargo run`
 
 ## Features
 
