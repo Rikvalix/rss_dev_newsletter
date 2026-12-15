@@ -56,8 +56,6 @@ pub struct MistralProperties {
     pub max_retries: u32,
     pub timeout: u32,
     pub model: String,
-    pub classification_agent_id: String,
-    pub summary_agent_id: String,
 }
 
 // Notification
