@@ -28,10 +28,11 @@ impl SummaryRepository for PostgresSummaryRepository {
         &self,
         ai_summary: &AiSummary,
         markdown_content: &str,
+        date: &NaiveDate,
         metadata: &SummaryMetadata,
     ) -> Result<Summary, sqlx::Error> {
         let sql = format!(
-            "INSERT INTO SUMMARY (ai_summary_id, title, content, metadata) VALUES ($1, $2, $3, $4) RETURNING {}",
+            "INSERT INTO SUMMARY (ai_summary_id, title, content, metadata, target_day) VALUES ($1, $2, $3, $4, $5) RETURNING {}",
             Self::FIELDS
         );
         let entity = sqlx::query_as::<_, SummaryEntity>(AssertSqlSafe(sql))
@@ -39,6 +40,7 @@ impl SummaryRepository for PostgresSummaryRepository {
             .bind(&ai_summary.content.global_title)
             .bind(markdown_content)
             .bind(Json(metadata))
+            .bind(date)
             .fetch_one(&self.pool)
             .await?;
 

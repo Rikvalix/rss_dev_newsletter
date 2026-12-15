@@ -35,6 +35,18 @@ impl AiApplicationService {
     }
 
     pub async fn process_day(&self, date: NaiveDate) -> Result<(), AiError> {
+        let summary = self
+            .ai_summary_repository
+            .get_by_target_day_with_feed_items(&date)
+            .await
+            .map_err(|err| {
+                error!(
+                    "Fail to check if summary has been generated for {} : {}",
+                    &date, err
+                )
+            })
+            .unwrap();
+
         let classification = self
             .ai_classification_repository
             .get_by_target_day(&date)
@@ -52,18 +64,6 @@ impl AiApplicationService {
         } else {
             info!("AI classification has been already proceed");
         }
-
-        let summary = self
-            .ai_summary_repository
-            .get_by_target_day_with_feed_items(&date)
-            .await
-            .map_err(|err| {
-                error!(
-                    "Fail to check if summary has been generated for {} : {}",
-                    &date, err
-                )
-            })
-            .unwrap();
 
         if DailyGuard::needs_summary(&summary) {
             self.process_summary(&date).await?;

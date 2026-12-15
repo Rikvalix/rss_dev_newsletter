@@ -63,6 +63,7 @@ pub trait SummaryRepository: Send + Sync + Debug {
         &self,
         ai_summary: &AiSummary,
         markdown_content: &str,
+        date: &NaiveDate,
         metadata: &SummaryMetadata,
     ) -> Result<Summary, sqlx::Error>;
     async fn find_by_target_day(&self, date: &NaiveDate) -> Result<Option<Summary>, sqlx::Error>;

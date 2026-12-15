@@ -42,44 +42,52 @@ impl MarkdownNotificationApplicationService {
                 error!("Error getting summary for {}: {}", date, err);
             })
             .unwrap();
-        // TODO : logique inversée
-        if DailyGuard::needs_summary(&current_summary_items) {
-            info!("AI Summary has not been already generated for {}", date);
+
+        if !DailyGuard::needs_summary(&current_summary_items) {
+            info!("AI Summary has been already generated for {}", date);
             return Ok(());
         }
 
-        let current_summary_items: AiSummaryWithItems = current_summary_items.unwrap();
+        self.generate_markdown(current_summary_items.unwrap(), &date)
+            .await?;
+        if notification {
+            self.send_notifications(&date).await?;
+        }
 
-        let content = NewsletterComposer::compose(
-            &current_summary_items.summary.content,
-            &current_summary_items.feed_items,
-        );
+        Ok(())
+    }
+
+    async fn generate_markdown(
+        &self,
+        summary_items: AiSummaryWithItems,
+        date: &NaiveDate,
+    ) -> Result<(), sqlx::Error> {
+        let content =
+            NewsletterComposer::compose(&summary_items.summary.content, &summary_items.feed_items);
 
         self.summary_repository
             .save(
-                &current_summary_items.summary,
+                &summary_items.summary,
                 &content.0,
+                date,
                 &SummaryMetadata {
                     model: Some("mistral-small-latest".to_string()),
                 },
             )
-            .await
-            .unwrap();
-
+            .await?;
         info!("Summary saved for {}", date);
+        Ok(())
+    }
 
-        if !notification {
-            return Ok(());
-        }
+    async fn send_notifications(&self, date: &NaiveDate) -> Result<(), reqwest::Error> {
         let target_users = self.notification_repository.get_all(true).await.unwrap();
 
         for user in target_users {
-            let discord = DiscordAdapter::new(&user.url);
-            discord
-                .unwrap()
-                .send_summary(&date, &user.target_user, &self.website)
+            DiscordAdapter::new(&user.url)
+                .send_summary(date, &user.target_user, &self.website)
                 .await?;
         }
+        info!("Notifications sent for {}", date);
         Ok(())
     }
 }
