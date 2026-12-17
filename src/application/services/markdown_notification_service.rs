@@ -1,13 +1,12 @@
 use crate::domain::ai::errors::AiError;
 use crate::domain::ai::model::AiSummaryWithItems;
-use crate::domain::ai::services::daily_guard::DailyGuard;
 use crate::domain::database::model::SummaryMetadata;
 use crate::domain::summary::services::newsletter_composer::NewsletterComposer;
 use crate::infrastructure::notification::discord::DiscordAdapter;
 use crate::ports::notification_i::NotificationI;
 use crate::ports::repository_i::{AiSummaryRepository, NotificationRepository, SummaryRepository};
 use chrono::NaiveDate;
-use log::{error, info};
+use log::info;
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -34,22 +33,25 @@ impl MarkdownNotificationApplicationService {
     }
 
     pub async fn process_day(&self, date: NaiveDate, notification: bool) -> Result<(), AiError> {
-        let current_summary_items: Option<AiSummaryWithItems> = self
-            .ai_summary_repository
-            .get_by_target_day_with_feed_items(&date)
-            .await
-            .map_err(|err| {
-                error!("Error getting summary for {}: {}", date, err);
-            })
-            .unwrap();
-
-        if !DailyGuard::needs_summary(&current_summary_items) {
-            info!("AI Summary has been already generated for {}", date);
+        if self
+            .summary_repository
+            .find_by_target_day(&date)
+            .await?
+            .is_some()
+        {
+            info!("Newsletter already published for {}", date);
             return Ok(());
         }
 
-        self.generate_markdown(current_summary_items.unwrap(), &date)
-            .await?;
+        let summary_items = self
+            .ai_summary_repository
+            .get_by_target_day_with_feed_items(&date)
+            .await?
+            .ok_or_else(|| AiError {
+                message: format!("Missing AI summary for {date}"),
+            })?;
+
+        self.generate_markdown(summary_items, &date).await?;
         if notification {
             self.send_notifications(&date).await?;
         }
