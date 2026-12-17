@@ -27,6 +27,7 @@ WORKDIR /app
 
 COPY --chown=1001:1001 --from=builder /app/target/release/rss_dev_newsletter /app/server
 COPY --chown=1001:1001 ./config/default.toml config/
+COPY --chown=1001:1001 ./config/ai/ config/ai/
 
 EXPOSE 8080
 USER appuser
