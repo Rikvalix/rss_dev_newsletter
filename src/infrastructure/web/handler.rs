@@ -48,40 +48,33 @@ impl WebHandler {
     ) -> (StatusCode, Json<Option<GenerateSummaryResponseDto>>) {
         let date = query.date;
 
-        state
-            .ai_service
-            .process_day(date)
-            .await
-            .map_err(|err| {
-                (
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    Json(Some(GenerateSummaryResponseDto {
-                        status: GenerateSummaryResponseStatus::Ai,
-                        message: err.to_string(),
-                    })),
-                )
-            })
-            .unwrap();
+        if let Err(err) = state.ai_service.process_day(date).await {
+            log::error!("AI generation failed for {date}: {err}");
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(Some(GenerateSummaryResponseDto {
+                    status: GenerateSummaryResponseStatus::Ai,
+                    message: format!("AI generation failed for {date}"),
+                })),
+            );
+        }
 
-        state
-            .markdown_service
-            .process_day(date, false)
-            .await
-            .map_err(|err| {
-                (
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    Json(Some(GenerateSummaryResponseDto {
-                        status: GenerateSummaryResponseStatus::Markdown,
-                        message: err.to_string(),
-                    })),
-                )
-            })
-            .unwrap();
+        if let Err(err) = state.markdown_service.process_day(date, false).await {
+            log::error!("Markdown generation failed for {date}: {err}");
+            return (
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Json(Some(GenerateSummaryResponseDto {
+                    status: GenerateSummaryResponseStatus::Markdown,
+                    message: format!("Markdown generation failed for {date}"),
+                })),
+            );
+        }
+
         (
             StatusCode::OK,
             Json(Some(GenerateSummaryResponseDto {
                 status: GenerateSummaryResponseStatus::Generated,
-                message: format!("The summary for {} was generated", date).to_string(),
+                message: format!("The summary for {date} was generated"),
             })),
         )
     }

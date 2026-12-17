@@ -48,10 +48,7 @@ impl SummaryRepository for PostgresSummaryRepository {
     }
 
     async fn find_by_target_day(&self, date: &NaiveDate) -> Result<Option<Summary>, sqlx::Error> {
-        let sql = format!(
-            "SELECT {} FROM SUMMARY WHERE DATE(created_at) = $1",
-            Self::FIELDS
-        );
+        let sql = format!("SELECT {} FROM SUMMARY WHERE target_day = $1", Self::FIELDS);
         let row = sqlx::query_as::<_, SummaryEntity>(AssertSqlSafe(sql))
             .bind(date)
             .fetch_optional(&self.pool)
