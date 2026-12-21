@@ -84,6 +84,7 @@ pub fn summary_to_domain(e: SummaryEntity) -> Summary {
         title: e.title,
         content: e.content,
         metadata: e.metadata.0,
+        target_day: e.target_day,
         created_at: e.created_at,
         updated_at: e.updated_at,
     }

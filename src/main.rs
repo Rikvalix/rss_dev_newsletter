@@ -92,6 +92,7 @@ fn init_application_configuration(
             repository_handler.notification_repository.clone(),
             repository_handler.summary_repository.clone(),
             &settings.notification.website_newsletter,
+            &settings.ai.mistral.model,
         ),
         rss_application_service: RssApplicationService::new(
             RssAdapter::new(),

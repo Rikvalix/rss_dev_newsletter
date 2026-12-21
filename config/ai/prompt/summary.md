@@ -7,8 +7,7 @@ You will receive a list of intelligence articles (formatted as JSON) that has al
 # Writing rules (Strict)
 1. Thematic grouping: If several articles cover a related topic (e.g., optimization, security, AI), group them within the same thematic section.
 2. Clarity and conciseness: Get straight to the point. Explain "why it matters" rather than stupidly paraphrasing the text. Use a professional, informative tone without frills.
-3. Language: Write the entire synthesis in French, fluently, even if the input descriptions are in English or another language.
-4. Zero fluff: Do not use hollow introductory sentences like "Today, we will see..." or "In conclusion...".
+3. Zero fluff: Do not use hollow introductory sentences like "Today, we will see..." or "In conclusion...".
 
 # Source handling (Critical)
 - Each section you write must be based on at least one article from the input list.

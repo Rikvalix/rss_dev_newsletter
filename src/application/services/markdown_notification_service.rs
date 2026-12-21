@@ -15,6 +15,7 @@ pub struct MarkdownNotificationApplicationService {
     notification_repository: Arc<dyn NotificationRepository>,
     summary_repository: Arc<dyn SummaryRepository>,
     website: String,
+    model: String,
 }
 
 impl MarkdownNotificationApplicationService {
@@ -23,12 +24,14 @@ impl MarkdownNotificationApplicationService {
         notification_repository: Arc<dyn NotificationRepository>,
         summary_repository: Arc<dyn SummaryRepository>,
         website: &str,
+        model: &str,
     ) -> Self {
         Self {
             ai_summary_repository,
             notification_repository,
             summary_repository,
             website: website.to_owned(),
+            model: model.to_owned(),
         }
     }
 
@@ -73,7 +76,7 @@ impl MarkdownNotificationApplicationService {
                 &content.0,
                 date,
                 &SummaryMetadata {
-                    model: Some("mistral-small-latest".to_string()),
+                    model: Some(self.model.clone()),
                 },
             )
             .await?;

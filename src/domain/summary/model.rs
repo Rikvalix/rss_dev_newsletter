@@ -1,5 +1,5 @@
 use crate::domain::database::model::SummaryMetadata;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use uuid::Uuid;
 
 #[derive(Debug, Clone)]
@@ -10,6 +10,7 @@ pub struct Summary {
     pub title: String,
     pub content: String,
     pub metadata: SummaryMetadata,
+    pub target_day: NaiveDate,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
