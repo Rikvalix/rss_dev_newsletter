@@ -116,7 +116,7 @@ impl WebHandler {
             .iter()
             .map(|it| NewsletterShortDto {
                 public_id: it.public_id.to_string(),
-                date: it.created_at.date_naive(),
+                date: it.target_day,
                 title: it.title.clone(),
             })
             .collect();
@@ -128,7 +128,7 @@ impl WebHandler {
 fn summary_to_dto(entity: &Summary) -> NewsletterDto {
     NewsletterDto {
         public_id: entity.public_id.to_string(),
-        date: entity.created_at.date_naive(),
+        date: entity.target_day,
         title: entity.title.to_string(),
         content: entity.content.to_string(),
         metadata: MetadataDto {
