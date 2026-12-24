@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "github.com/Rikvalix/agentkit",
-  "commit": "c78868d",
+  "commit": "9880da7",
   "items": [
     {
       "template": "AGENTS.md",
@@ -11,7 +11,7 @@
     {
       "template": "skills/mr-github",
       "target": ".agents/skills/mr-github",
-      "sha": "48a9143b3200e3fb6fed98d1e281bff1213af5fdedca5143969de27d89758476"
+      "sha": "4829b3914744e6bec1b87967e1fad3ced4dad8956a373d1851852797523af0c1"
     },
     {
       "template": "skills/issue-writing",
